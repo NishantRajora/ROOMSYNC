@@ -1,14 +1,9 @@
 import React from 'react';
 import {
-  GraduationCap,
   ShieldCheck,
   MapPin,
   ClipboardList,
-  CheckCircle,
   ArrowRight,
-  ChevronDown,
-  Star,
-  Sparkles,
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -47,13 +42,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => onNavigate('/analyzer')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#ff385c] bg-[#ff385c]/10 hover:bg-[#ff385c]/20 rounded-full transition-all cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Lease Analyzer</span>
-            </button>
             <button
               onClick={() => onNavigate('/login')}
               className="px-4 py-2 text-xs font-semibold text-[#222222] hover:text-black hover:bg-[#f7f7f7] rounded-full transition-colors cursor-pointer"
@@ -102,13 +90,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             >
               <span>Get Started — It's Free</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </button>
-            <button
-              onClick={() => onNavigate('/analyzer')}
-              className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-[#f7f7f7] text-[#222222] border border-[#ebebeb] font-semibold text-sm rounded-full shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4 text-[#ff385c]" />
-              <span>Agreement Analyzer</span>
             </button>
             <button
               onClick={scrollToHowItWorks}
@@ -233,28 +214,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Card 2: AI Agreement Risk Analyzer */}
-          <div
-            onClick={() => onNavigate('/analyzer')}
-            className="bg-white rounded-2xl border border-[#ebebeb] p-6 shadow-subtle hover:shadow-md hover:border-[#ff385c]/40 transition-all space-y-4 cursor-pointer group"
-          >
-            <div className="w-12 h-12 rounded-xl bg-[#ff385c]/10 border border-[#ff385c]/20 flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
-              <Sparkles className="w-6 h-6 text-[#ff385c]" />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-heading font-bold text-base text-[#222222]">
-                  AI Lease Analyzer
-                </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full">Groq AI</span>
-              </div>
-              <p className="text-xs text-[#6a6a6a] leading-relaxed">
-                Detects predatory lock-in, deposit traps, and auto-generates fair legal counter-clauses
-              </p>
-            </div>
-          </div>
-
-          {/* Card 3: Safety Map */}
+          {/* Card 2: Safety Map */}
           <div className="bg-white rounded-2xl border border-[#ebebeb] p-6 shadow-subtle hover:shadow-md transition-all space-y-4">
             <div className="w-12 h-12 rounded-xl bg-[#ff385c]/10 border border-[#ff385c]/20 flex items-center justify-center text-xl">
               <MapPin className="w-6 h-6 text-[#ff385c]" />
@@ -269,7 +229,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Card 4: Roommate Pact */}
+          {/* Card 3: Roommate Pact */}
           <div className="bg-white rounded-2xl border border-[#ebebeb] p-6 shadow-subtle hover:shadow-md transition-all space-y-4">
             <div className="w-12 h-12 rounded-xl bg-[#f7f7f7] border border-[#ebebeb] flex items-center justify-center text-xl">
               <ClipboardList className="w-6 h-6 text-[#222222]" />
