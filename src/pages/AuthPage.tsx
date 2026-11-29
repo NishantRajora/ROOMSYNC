@@ -83,11 +83,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
   const [budgetMin, setBudgetMin] = useState(10000);
   const [budgetMax, setBudgetMax] = useState(20000);
 
-  // Check if email ends with .edu
-  const isEduEmail =
-    email.trim().toLowerCase().endsWith('.edu') ||
-    email.trim().toLowerCase().includes('.edu');
-
   const dealbreakerOptions = [
     'No indoor smoking (balcony only)',
     'No alcohol or parties inside the flat',
@@ -111,6 +106,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
   const handleInitialSignupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !fullName.trim()) return;
+    if (password.length < 8) {
+      showToast('Use a password with at least 8 characters.');
+      return;
+    }
     setOnboardingError(null);
     setIsOnboardingOpen(true);
     setOnboardingStep(1);
@@ -130,15 +129,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
       const res = await register({
         fullName: fullName.trim(),
         email: email.trim(),
-        password: password.trim() || 'password123',
+        password: password.trim(),
         profileUpdates: {
           userType,
           courseYear: professionOrCollege.trim() || (userType === 'student' ? 'College Student' : 'Working Professional'),
           company: userType === 'professional' ? professionOrCollege.trim() : undefined,
           college: userType === 'student' ? professionOrCollege.trim() : undefined,
-          collegeEmail: isEduEmail ? email.trim() : undefined,
-          isStudentVerified: isEduEmail,
-          isProfessionalVerified: !isEduEmail && userType === 'professional',
+          isStudentVerified: false,
+          isProfessionalVerified: false,
           sleepSchedule,
           bedtime,
           wakeTime,
@@ -160,15 +158,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
       });
 
       if (res.success) {
+        if (res.requiresEmailConfirmation) {
+          setIsOnboardingOpen(false);
+          showToast(res.message || 'Check your email to confirm your account, then sign in.');
+          onNavigate('/login');
+          return;
+        }
         confetti({
           particleCount: 100,
           spread: 70,
           origin: { y: 0.6 },
         });
 
-        if (isEduEmail) {
-          showToast('🎓 Golden Verified Student badge awarded! (.edu email verified)');
-        } else if (userType === 'professional') {
+        if (userType === 'professional') {
           showToast('💼 Welcome! Professional roommate profile created.');
         } else {
           showToast('Account created & roommate profile configured in database!');
@@ -239,8 +241,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
             </h2>
             <p className="text-xs text-[#6a6a6a]">
               {mode === 'login'
-                ? 'Sign in to access your roommate compatibility feed and verified flats.'
-                : 'For working professionals, students, and flatmates. Find verified roommates with real compatibility.'}
+                ? 'Sign in to access roommate discovery and housing tools.'
+                : 'Create an account to build a roommate profile and explore housing tools. Identity verification is not currently available.'}
             </p>
           </div>
 
@@ -452,19 +454,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
                   />
                 </div>
 
-                {/* Badge preview if .edu email */}
-                {isEduEmail ? (
-                  <div className="mt-2 p-2.5 bg-[#fef9c3] border border-[#fde047] rounded-xl flex items-center gap-2 text-xs text-[#854d0e] animate-in fade-in">
-                    <Award className="w-4 h-4 text-[#ca8a04] shrink-0" />
-                    <span>
-                      <strong>🎓 .edu College Email detected!</strong> Golden Verified Student badge will be awarded.
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-[10px] text-[#6a6a6a] mt-1.5 block">
-                    Any email is accepted. All profiles receive trust verification.
-                  </span>
-                )}
+                <span className="text-[10px] text-[#6a6a6a] mt-1.5 block">
+                  Verification badges are only shown after independent verification.
+                </span>
               </div>
 
               <div>
@@ -476,6 +468,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
                   <input
                     type="password"
                     required
+                    minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Create a strong password"
@@ -555,12 +548,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onNavigate }) =
                 </p>
               </div>
 
-              {/* Verified badge preview in header */}
-              {isEduEmail && (
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-[#fef9c3] border border-[#fde047] text-[#854d0e] text-[11px] font-bold rounded-full">
-                  🎓 .edu Golden Badge Active
-                </span>
-              )}
             </div>
 
             {/* Modal Progress Line */}

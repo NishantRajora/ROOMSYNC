@@ -12,7 +12,6 @@ import {
   Tooltip,
 } from 'recharts';
 import { X, MessageSquare, Check, Sparkles, AlertCircle, ShieldCheck } from 'lucide-react';
-import { VerifiedBadge } from '../common/VerifiedBadge';
 
 interface RadarChartModalProps {
   candidate: UserProfile | null;
@@ -98,7 +97,6 @@ export const RadarChartModal: React.FC<RadarChartModalProps> = ({
                 <h3 className="font-heading text-lg font-bold text-[#222222]">
                   {candidate.fullName}
                 </h3>
-                {candidate.isStudentVerified && <VerifiedBadge size="sm" />}
               </div>
               <p className="text-xs text-[#6a6a6a]">
                 {candidate.courseYear} • {candidate.college}

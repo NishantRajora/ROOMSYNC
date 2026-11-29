@@ -26,7 +26,6 @@ import {
   Building,
   Trash2,
 } from 'lucide-react';
-import { VerifiedBadge } from '../components/common/VerifiedBadge';
 
 const LOCALITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   'Sector 23': { lat: 28.5135, lng: 77.0422 },
@@ -51,7 +50,6 @@ export const DiscoverPage: React.FC = () => {
   const [propertyTypeFilter, setPropertyTypeFilter] = useState<string>('All');
   const [genderFilter, setGenderFilter] = useState<string>('All');
   const [maxBudget, setMaxBudget] = useState<number>(25000);
-  const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [selectedListingDetail, setSelectedListingDetail] = useState<Listing | null>(null);
   const [trustBreakdownListing, setTrustBreakdownListing] = useState<Listing | null>(null);
 
@@ -65,7 +63,6 @@ export const DiscoverPage: React.FC = () => {
   const [newDescription, setNewDescription] = useState('');
   const [newLandlordName, setNewLandlordName] = useState('');
   const [newContact, setNewContact] = useState('');
-  const [newIsVerified, setNewIsVerified] = useState(true);
 
   // Property Details
   const [newPropertyType, setNewPropertyType] = useState<'Flat' | 'PG' | 'Independent Floor' | 'Shared Room'>('Flat');
@@ -129,9 +126,8 @@ export const DiscoverPage: React.FC = () => {
   const filteredListings = listings.filter((item) => {
     if (localityFilter !== 'All' && item.locality !== localityFilter) return false;
     if (item.rent > maxBudget) return false;
-    if (verifiedOnly && !item.landlordVerified) return false;
-    if (propertyTypeFilter !== 'All' && item.propertyType && item.propertyType !== propertyTypeFilter) return false;
-    if (genderFilter !== 'All' && item.genderAllowed && item.genderAllowed !== genderFilter) return false;
+    if (propertyTypeFilter !== 'All' && item.propertyType !== propertyTypeFilter) return false;
+    if (genderFilter !== 'All' && item.genderAllowed !== genderFilter) return false;
     if (
       searchTerm &&
       ![
@@ -148,13 +144,13 @@ export const DiscoverPage: React.FC = () => {
     return true;
   });
 
-  const handleCreateListing = (e: React.FormEvent) => {
+  const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
     const trustResult = analyzeListingTrust(
       newRent,
       newLocality,
       newDescription,
-      newIsVerified
+      false
     );
 
     const lat = newLat || LOCALITY_COORDINATES[newLocality]?.lat || 28.5135;
@@ -172,19 +168,17 @@ export const DiscoverPage: React.FC = () => {
       bathrooms: 2,
       furnishing: newFurnishing,
       roomType: newPropertyType === 'Shared Room' ? 'Shared Room' : 'Private Room',
-      amenities: ['High Speed WiFi', 'Geyser', 'RO Water', 'Inverter Backup'],
-      photos: [
-        'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80',
-      ],
+      amenities: [],
+      photos: [],
       description: newDescription,
       trustScore: trustResult.trustScore,
       trustBreakdown: trustResult.breakdown,
-      landlordName: newLandlordName || 'Student Sublet',
-      landlordContact: newContact || '+91 98112 45678',
-      landlordVerified: newIsVerified,
-      localityMedianRent: 12000,
-      distanceToNCU: '1.2 km from NCU Gate',
-      availableFrom: 'Immediate',
+      landlordName: newLandlordName,
+      landlordContact: newContact,
+      landlordVerified: false,
+      localityMedianRent: 0,
+      distanceToNCU: 'Distance not calculated',
+      availableFrom: 'Not provided',
       genderPreference: newGenderAllowed,
       createdAt: new Date().toISOString(),
       // Extended Property Details
@@ -212,9 +206,8 @@ export const DiscoverPage: React.FC = () => {
       locationLng: lng,
     };
 
-    addListing(created);
+    if (!(await addListing(created))) return;
     setIsCreateModalOpen(false);
-    showToast('Listing published with verified trust score!');
     // Reset form
     setNewTitle('');
     setNewDescription('');
@@ -222,10 +215,8 @@ export const DiscoverPage: React.FC = () => {
     setNewOccupantsDetails('');
   };
 
-  const getScoreBadgeClass = (score: number) => {
-    if (score >= 80) return 'bg-[#ecfdf5] text-[#065f46] border-[#a7f3d0]';
-    if (score >= 50) return 'bg-[#fffbeb] text-[#92400e] border-[#fde68a]';
-    return 'bg-[#fef2f2] text-[#991b1b] border-[#fecdd3]';
+  const getScoreBadgeClass = () => {
+    return 'bg-amber-50 text-amber-900 border-amber-200';
   };
 
   return (
@@ -234,10 +225,10 @@ export const DiscoverPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl font-bold text-[#222222] tracking-tight">
-            Trust-Verified Student Listings
+            Student Housing Listings
           </h1>
           <p className="text-xs text-[#6a6a6a] mt-1">
-            Curated student flats, PGs, and rooms with transparent scam detection & price verification.
+            User-submitted housing. RoomSync has not independently verified listings, owners, photos, or prices.
           </p>
         </div>
         <button
@@ -251,7 +242,7 @@ export const DiscoverPage: React.FC = () => {
 
       {/* Filter Bar */}
       <div className="bg-white p-4 rounded-2xl border border-[#ebebeb] shadow-subtle space-y-3">
-        {/* Top Row: Locality pills, Rent Slider, Verified Checkbox */}
+        {/* Top Row: Locality pills and rent slider */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* Locality pills */}
           <div className="flex flex-wrap items-center gap-2">
@@ -273,7 +264,7 @@ export const DiscoverPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Budget Slider & Verified Checkbox */}
+          {/* Budget Slider */}
           <div className="flex items-center gap-6 text-xs">
             <div className="flex items-center gap-2">
               <span className="text-[#6a6a6a]">Max Rent:</span>
@@ -291,15 +282,6 @@ export const DiscoverPage: React.FC = () => {
               />
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={verifiedOnly}
-                onChange={(e) => setVerifiedOnly(e.target.checked)}
-                className="accent-[#ff385c] rounded-sm cursor-pointer"
-              />
-              <span className="text-[#222222] font-medium">Verified Landlords Only</span>
-            </label>
           </div>
         </div>
 
@@ -334,13 +316,12 @@ export const DiscoverPage: React.FC = () => {
             </select>
           </div>
 
-          {(localityFilter !== 'All' || propertyTypeFilter !== 'All' || genderFilter !== 'All' || verifiedOnly) && (
+          {(localityFilter !== 'All' || propertyTypeFilter !== 'All' || genderFilter !== 'All') && (
             <button
               onClick={() => {
                 setLocalityFilter('All');
                 setPropertyTypeFilter('All');
                 setGenderFilter('All');
-                setVerifiedOnly(false);
               }}
               className="text-[#ff385c] hover:underline font-semibold ml-auto cursor-pointer"
             >
@@ -362,32 +343,33 @@ export const DiscoverPage: React.FC = () => {
             key={listing.id}
             className="group bg-white rounded-2xl border border-[#ebebeb] overflow-hidden shadow-subtle hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col"
           >
-            {/* Image Preview with Badges */}
+            {/* Property photo */}
             <div className="relative h-48 w-full bg-neutral-100 overflow-hidden">
-              <img
-                src={listing.photos[0]}
-                alt={listing.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
+              {listing.photos[0] ? (
+                <img
+                  src={listing.photos[0]}
+                  alt={listing.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-[#6a6a6a]">
+                  <Home className="w-8 h-8" />
+                  <span>No property photo provided</span>
+                </div>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-              {/* Trust Score Pill */}
+              {/* Automated screening indicator */}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   setTrustBreakdownListing(listing);
                 }}
-                className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer ${getScoreBadgeClass(
-                  listing.trustScore
-                )}`}
-                title="Click to view Trust Breakdown"
+                className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer ${getScoreBadgeClass()}`}
+                title="View automated screening limitations"
               >
-                {listing.trustScore >= 80 ? (
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#10b981]" />
-                ) : (
-                  <ShieldAlert className="w-3.5 h-3.5 text-[#f43f5e]" />
-                )}
-                <span>Trust Score: {listing.trustScore}/100</span>
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-700" />
+                <span>Keyword scan only</span>
                 <Info className="w-3 h-3 opacity-60" />
               </button>
 
@@ -398,7 +380,7 @@ export const DiscoverPage: React.FC = () => {
                   <span className="text-xs font-normal text-white/80"> / month</span>
                 </div>
                 <div className="text-[11px] text-white/80 flex items-center gap-1">
-                  <MapPin className="w-3 h-3" /> {listing.distanceToNCU}
+                  <MapPin className="w-3 h-3" /> Distance not calculated
                 </div>
               </div>
             </div>
@@ -480,13 +462,7 @@ export const DiscoverPage: React.FC = () => {
                     <div className="font-medium text-[#222222] text-[11px] line-clamp-1">
                       {listing.landlordName}
                     </div>
-                    {listing.landlordVerified ? (
-                      <span className="text-[10px] text-[#10b981] flex items-center gap-0.5">
-                        <CheckCircle className="w-2.5 h-2.5" /> ID Verified
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-[#f59e0b]">Unverified ID</span>
-                    )}
+                    <span className="text-[10px] text-[#f59e0b]">Not independently verified</span>
                   </div>
                 </div>
 
@@ -529,7 +505,7 @@ export const DiscoverPage: React.FC = () => {
             </h3>
             <p className="text-xs text-[#6a6a6a] mt-1.5 leading-relaxed">
               {listings.length === 0
-                ? 'All dummy mock listings have been removed. Post a verified room, flat, or PG near the NCU campus to get started!'
+                ? 'No listings are currently available. You can submit an unverified room, flat, or PG listing.'
                 : 'Try adjusting your filters, property type, or maximum rent slider to view available housing options.'}
             </p>
           </div>
@@ -556,10 +532,10 @@ export const DiscoverPage: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-heading text-lg font-bold text-[#222222]">
-                    Trust Score Breakdown
+                    Automated Screening
                   </h3>
                   <p className="text-xs text-[#6a6a6a]">
-                    Transparent anti-fraud scoring for {trustBreakdownListing.locality}
+                    Limited automated signals for {trustBreakdownListing.locality}; not a verification
                   </p>
                 </div>
               </div>
@@ -575,29 +551,23 @@ export const DiscoverPage: React.FC = () => {
               <div className="flex items-center justify-between p-4 bg-[#f7f7f7] rounded-2xl border border-[#ebebeb]">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-[#6a6a6a]">
-                    Overall Verified Score
+                    Limited text screening
                   </div>
                   <div className="text-xs text-[#6a6a6a] mt-0.5">
-                    {trustBreakdownListing.trustScore >= 80
-                      ? 'Low risk verified student property'
-                      : trustBreakdownListing.trustScore >= 50
-                      ? 'Moderate risk — proceed with standard checks'
-                      : 'Severe fraud warnings detected'}
+                    This checks a short phrase list only; it does not assess safety or authenticity.
                   </div>
                 </div>
-                <div
-                  className={`text-2xl font-heading font-bold px-3.5 py-1.5 rounded-2xl border ${getScoreBadgeClass(
-                    trustBreakdownListing.trustScore
-                  )}`}
-                >
-                  {trustBreakdownListing.trustScore}/100
+                <div className={`text-xs font-bold px-3.5 py-1.5 rounded-2xl border ${getScoreBadgeClass()}`}>
+                  {trustBreakdownListing.trustBreakdown.scamLanguageDetected
+                    ? 'Potential phrase flagged'
+                    : 'No phrase flagged'}
                 </div>
               </div>
 
               {/* Signals Checklist */}
               <div className="space-y-2.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#6a6a6a] block">
-                  Verification Signals & Checks
+                  Checks not performed or limited
                 </span>
                 {trustBreakdownListing.trustBreakdown.signals.map((sig, idx) => (
                   <div
@@ -664,11 +634,17 @@ export const DiscoverPage: React.FC = () => {
             <div className="p-6 overflow-y-auto space-y-6">
               {/* Photo Gallery preview */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 h-64 rounded-2xl overflow-hidden">
-                <img
-                  src={selectedListingDetail.photos[0]}
-                  alt="Flat main"
-                  className="w-full h-full object-cover"
-                />
+                {selectedListingDetail.photos[0] ? (
+                  <img
+                    src={selectedListingDetail.photos[0]}
+                    alt="Property"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="bg-[#f7f7f7] flex items-center justify-center text-xs text-[#6a6a6a]">
+                    No property photo provided
+                  </div>
+                )}
                 {selectedListingDetail.photos[1] ? (
                   <img
                     src={selectedListingDetail.photos[1]}
@@ -677,7 +653,7 @@ export const DiscoverPage: React.FC = () => {
                   />
                 ) : (
                   <div className="bg-[#f7f7f7] flex items-center justify-center text-xs text-[#6a6a6a] hidden md:flex">
-                    Photo verified by Student Ambassador
+                    No additional photo provided
                   </div>
                 )}
               </div>
@@ -690,7 +666,7 @@ export const DiscoverPage: React.FC = () => {
                   </h2>
                   <p className="text-xs text-[#6a6a6a] mt-1 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-[#ff385c]" />
-                    {selectedListingDetail.fullAddress} • {selectedListingDetail.distanceToNCU}
+                    {selectedListingDetail.fullAddress} • Distance not calculated
                   </p>
                 </div>
                 <div className="text-right">
@@ -707,19 +683,15 @@ export const DiscoverPage: React.FC = () => {
               {/* Trust & Verification Banner */}
               <div className="flex items-center justify-between p-4 bg-[#f7f7f7] rounded-2xl border border-[#ebebeb]">
                 <div className="flex items-center gap-3">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${getScoreBadgeClass(
-                      selectedListingDetail.trustScore
-                    )}`}
-                  >
-                    {selectedListingDetail.trustScore}
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-[10px] ${getScoreBadgeClass()}`}>
+                    Text scan
                   </div>
                   <div>
                     <div className="text-xs font-bold text-[#222222]">
-                      Verified Trust Rating
+                      Automated screening indicator — not a verification
                     </div>
                     <div className="text-[11px] text-[#6a6a6a]">
-                      Landlord ID: {selectedListingDetail.landlordVerified ? 'Verified' : 'Unverified'} • Rent within market bounds
+                      Landlord identity, property, photos, and pricing are not independently verified.
                     </div>
                   </div>
                 </div>
@@ -870,7 +842,7 @@ export const DiscoverPage: React.FC = () => {
                     Lat: {selectedListingDetail.locationLat ?? 28.5135}° N • Lng: {selectedListingDetail.locationLng ?? 77.0422}° E
                   </div>
                   <div className="text-[11px] text-[#6a6a6a]">
-                    Locality: {selectedListingDetail.locality} ({selectedListingDetail.distanceToNCU})
+                    Locality: {selectedListingDetail.locality} • Distance not calculated
                   </div>
                 </div>
 
@@ -930,10 +902,11 @@ export const DiscoverPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   {selectedListingDetail.ownerId === currentUser.id && (
                     <button
-                      onClick={() => {
+                      onClick={async () => {
                         if (window.confirm(`Are you sure you want to remove "${selectedListingDetail.title}"?`)) {
-                          deleteListing(selectedListingDetail.id);
-                          setSelectedListingDetail(null);
+                          if (await deleteListing(selectedListingDetail.id)) {
+                            setSelectedListingDetail(null);
+                          }
                         }
                       }}
                       className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5"
@@ -978,7 +951,7 @@ export const DiscoverPage: React.FC = () => {
                   Post a Housing Listing (NCU Pilot)
                 </h3>
                 <p className="text-xs text-[#6a6a6a]">
-                  Add verified property details, house rules, and GPS pin coordinates for student matching.
+                  Add property details, house rules, and an optional map location. Submissions are not independently verified.
                 </p>
               </div>
               <button
@@ -1403,14 +1376,14 @@ export const DiscoverPage: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-[#ebebeb] pb-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#ff385c]">
                     <MapPin className="w-4 h-4 text-[#ff385c]" />
-                    <span>4. Map Pin Location (Lat/Long Coordinates)</span>
+                    <span>4. Optional Map Pin (Lat/Long Coordinates)</span>
                   </div>
-                  <span className="text-[10px] text-[#6a6a6a]">Accurate Campus Distance</span>
+                  <span className="text-[10px] text-[#6a6a6a]">Distance not calculated</span>
                 </div>
 
                 <div className="p-3 bg-[#f7f7f7] rounded-2xl border border-[#ebebeb] space-y-3">
                   <div className="text-[11px] text-[#6a6a6a] leading-relaxed">
-                    Set precise latitude & longitude coordinates so prospective flatmates can see the exact walk time from NCU Gate 1 and Gate 2.
+                    The default pin is an approximate locality center, not the property. Coordinates are visible to signed-in users with the listing; edit or clear them before publishing.
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1512,18 +1485,8 @@ export const DiscoverPage: React.FC = () => {
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={newIsVerified}
-                    onChange={(e) => setNewIsVerified(e.target.checked)}
-                    className="accent-[#ff385c] rounded-sm"
-                  />
-                  <span>Owner has provided Aadhaar KYC & verified utility bill</span>
-                </label>
-
-                <div className="p-3 bg-[#ecfdf5] border border-[#a7f3d0] rounded-xl text-[11px] text-[#065f46] leading-relaxed">
-                  <strong>RoomSync Trust Algorithm:</strong> Submitting this listing runs our real-time audit comparing rent against the locality benchmark, scanning for scam flags, and weighting KYC status to assign an anti-fraud Trust Score (0-100).
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+                  Listing address and contact details are visible to signed-in users. Listing owners and property details are not independently verified. Do not send money before viewing the property and confirming ownership.
                 </div>
               </div>
 
@@ -1541,7 +1504,7 @@ export const DiscoverPage: React.FC = () => {
                   className="px-5 py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-semibold rounded-full shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
                 >
                   <Sparkles className="w-4 h-4 text-[#ff385c]" />
-                  <span>Compute Trust Score & Publish Listing</span>
+                  <span>Publish Unverified Listing</span>
                 </button>
               </div>
             </form>

@@ -21,7 +21,6 @@ import {
   LogOut,
   Lock,
 } from 'lucide-react';
-import { VerifiedBadge } from '../common/VerifiedBadge';
 import { SosCheckinModal } from '../common/SosCheckinModal';
 import { FloatingChat } from '../chat/FloatingChat';
 
@@ -71,7 +70,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, onLogout }) => {
     { tab: 'bills', label: 'Bill Splitter', icon: Receipt },
     { tab: 'reviews', label: 'Reviews & Landlords', icon: Star },
     { tab: 'messages', label: 'Messages', icon: MessageSquare },
-    { tab: 'profile', label: 'Profile & Verified ID', icon: User },
+    { tab: 'profile', label: 'Profile', icon: User },
   ];
 
   return (
@@ -176,23 +175,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children, onLogout }) => {
             <span>SOS Check-in</span>
           </button>
 
-          {/* Verification Indicator */}
-          {currentUser.isStudentVerified ? (
-            <div className="hidden sm:block">
-              <VerifiedBadge college={currentUser.courseYear || "Verified Student"} size="sm" />
-            </div>
-          ) : currentUser.isProfessionalVerified || currentUser.userType === 'professional' ? (
-            <div className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-[#222222] bg-[#f7f7f7] px-3 py-1 rounded-full border border-[#ebebeb]">
-              <span>💼 Verified Pro</span>
-            </div>
-          ) : (
-            <button
-              onClick={() => setActiveTab('profile')}
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#222222] bg-[#f7f7f7] hover:bg-[#ebebeb] px-3 py-1 rounded-full border border-[#ebebeb] cursor-pointer"
-            >
-              Verify Profile ID
-            </button>
-          )}
+          <button
+            onClick={() => setActiveTab('profile')}
+            className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#222222] bg-[#f7f7f7] hover:bg-[#ebebeb] px-3 py-1 rounded-full border border-[#ebebeb] cursor-pointer"
+            title="Identity verification is not currently available."
+          >
+            Identity unverified
+          </button>
 
           {/* Profile Capsule (Airbnb style border pill) */}
           <div className="relative">
@@ -228,7 +217,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, onLogout }) => {
                       {currentUser.email}
                     </div>
                     <div className="text-[10px] font-medium text-[#ff385c] mt-0.5">
-                      {currentUser.courseYear || (currentUser.userType === 'student' ? 'Verified Student' : 'Working Professional')}
+                      {currentUser.courseYear || (currentUser.userType === 'student' ? 'Student account' : 'RoomSync member')}
                     </div>
                   </div>
                 </div>
@@ -242,7 +231,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, onLogout }) => {
                     }}
                     className="w-full py-2 px-3 text-left hover:bg-[#f7f7f7] rounded-xl text-xs font-medium text-[#222222] flex items-center justify-between cursor-pointer transition-colors"
                   >
-                    <span>My Profile & Verified ID</span>
+                    <span>My Profile</span>
                     <span className="text-[10px] text-[#6a6a6a] font-bold">{currentUser.profileCompletion}%</span>
                   </button>
                   <button

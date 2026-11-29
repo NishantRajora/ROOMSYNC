@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { analyzeAgreementText, SAMPLE_AGREEMENTS } from '../lib/nlp';
-import { analyzeAgreementWithAI, isAIConfigured, AI_MODEL } from '../lib/aiAnalyzer';
+import { analyzeAgreementWithAI } from '../lib/aiAnalyzer';
 import { AgreementAnalysisResult } from '../types';
 import {
   FileText,
@@ -26,6 +26,7 @@ export const AgreementAnalyzerPage: React.FC = () => {
   const [copiedClauseId, setCopiedClauseId] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [allowRemoteAI, setAllowRemoteAI] = useState(false);
   const [lastAnalyzedText, setLastAnalyzedText] = useState(SAMPLE_AGREEMENTS.predatory.text);
 
   // Initialize with synchronous rule engine so there is zero initial delay or blank UI
@@ -48,16 +49,12 @@ export const AgreementAnalyzerPage: React.FC = () => {
 
     setIsAnalyzing(true);
     try {
-      const result = await analyzeAgreementWithAI(trimmed);
+      const result = await analyzeAgreementWithAI(trimmed, allowRemoteAI);
       setAnalysis(result);
       setLastAnalyzedText(trimmed);
 
       if (isManualTrigger) {
-        if (result.engineUsed === 'ai') {
-          showToast(`Analyzed with AI (${result.modelName || AI_MODEL})!`);
-        } else {
-          showToast('Analyzed with built-in Model Tenancy Act rules.');
-        }
+        showToast(result.engineUsed === 'ai' ? 'AI-assisted screening complete.' : 'Local rule screening complete.');
       }
     } catch (err) {
       console.error('Analysis failed:', err);
@@ -119,7 +116,7 @@ export const AgreementAnalyzerPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Title & Engine Status Header */}
+      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -127,44 +124,24 @@ export const AgreementAnalyzerPage: React.FC = () => {
               Rental Agreement Risk Analyzer
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ff385c]/10 text-[#ff385c] flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> Model Tenancy Act (MTA) Guard
+              <ShieldCheck className="w-3.5 h-3.5" /> Pattern screening only
             </span>
           </div>
           <p className="text-xs text-[#6a6a6a] mt-1">
-            Detect predatory clauses, unfair 11-month lock-ins, deposit forfeiture, and unannounced inspections before signing.
+            Screens for selected notice, deposit, rent escalation, and property-entry patterns. Results depend on the text provided and may miss important context.
           </p>
         </div>
 
-        {/* AI Engine Status Badge */}
-        <div className="flex items-center gap-2">
-          {isAIConfigured ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200/80 rounded-full text-xs font-semibold text-emerald-800 shadow-sm">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              <span className="flex items-center gap-1 font-mono-code text-[11px]">
-                <Sparkles className="w-3 h-3 text-emerald-600" />
-                AI: {AI_MODEL}
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-xs font-semibold text-amber-800 shadow-sm">
-              <Zap className="w-3.5 h-3.5 text-amber-600" />
-              <span>Offline Rule-Based Mode</span>
-            </div>
-          )}
-        </div>
       </div>
       <p className="text-[11px] text-[#6a6a6a] leading-relaxed">
-        Sample contracts use built-in rules. Choosing an AI scan sends the pasted text to the configured AI service.
+        Automated screening can miss important terms and is not legal advice. Optional AI analysis sends the text you paste to our AI provider; remove names, addresses, and other personal details first.
       </p>
 
       {/* Sample Contract Selector Tabs */}
       <div className="bg-white p-3 rounded-2xl border border-[#ebebeb] shadow-subtle flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-[#6a6a6a] px-2 flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5 text-[#ff385c]" /> Preloaded Samples:
+            <BookOpen className="w-3.5 h-3.5 text-[#ff385c]" /> Illustrative Examples (not real agreements):
           </span>
           <button
             onClick={() => handleSelectSample('predatory')}
@@ -175,7 +152,7 @@ export const AgreementAnalyzerPage: React.FC = () => {
                 : 'bg-[#f7f7f7] text-[#6a6a6a] hover:text-[#222222]'
             }`}
           >
-            Predatory DLF 3 (High Risk)
+            Concerning clauses (example)
           </button>
           <button
             onClick={() => handleSelectSample('balanced')}
@@ -186,7 +163,7 @@ export const AgreementAnalyzerPage: React.FC = () => {
                 : 'bg-[#f7f7f7] text-[#6a6a6a] hover:text-[#222222]'
             }`}
           >
-            Fair Sector 23 NCU (Safe)
+            Balanced clauses (example)
           </button>
           <button
             onClick={() => handleSelectSample('mixed')}
@@ -197,7 +174,7 @@ export const AgreementAnalyzerPage: React.FC = () => {
                 : 'bg-[#f7f7f7] text-[#6a6a6a] hover:text-[#222222]'
             }`}
           >
-            Mixed Palam Vihar (Moderate)
+            Mixed clauses (example)
           </button>
           {selectedSampleKey === 'custom' && (
             <span className="px-3 py-1 bg-[#222222] text-white rounded-full text-[11px] font-semibold">
@@ -206,7 +183,7 @@ export const AgreementAnalyzerPage: React.FC = () => {
           )}
         </div>
 
-        {/* Scan with AI Action Button */}
+        {/* Analyze Action Button */}
         <button
           onClick={() => executeAnalysis(rawText, true)}
           disabled={isAnalyzing || !rawText.trim()}
@@ -225,14 +202,21 @@ export const AgreementAnalyzerPage: React.FC = () => {
             <>
               <Sparkles className="w-3.5 h-3.5 text-white" />
               <span>
-                {isAIConfigured
-                  ? isTextModified ? 'Scan Changes with AI' : 'Re-scan with AI'
-                  : 'Analyze with Built-in Rules'}
+                {allowRemoteAI ? 'Analyze with AI' : 'Analyze with Local Rules'}
               </span>
             </>
           )}
         </button>
       </div>
+      <label className="flex items-start gap-2 text-[11px] text-[#6a6a6a] leading-relaxed">
+        <input
+          type="checkbox"
+          checked={allowRemoteAI}
+          onChange={(event) => setAllowRemoteAI(event.target.checked)}
+          className="mt-0.5 accent-[#ff385c]"
+        />
+        <span>I consent to sending this contract text to the AI provider for analysis. Leave unchecked to use local rules only.</span>
+      </label>
 
       {/* Main Two-Column Layout: Input / Risk Dashboard */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -291,9 +275,9 @@ export const AgreementAnalyzerPage: React.FC = () => {
                 <div className="p-3 bg-white rounded-2xl shadow-subtle border border-[#ebebeb] flex items-center gap-3">
                   <Loader2 className="w-5 h-5 text-[#ff385c] animate-spin" />
                   <span className="text-xs font-bold text-[#222222]">
-                    {isAIConfigured
-                      ? 'AI is scanning clauses against tenancy guidelines...'
-                      : 'Built-in rules are checking clauses against tenancy guidelines...'}
+                    {allowRemoteAI
+                      ? 'AI-assisted screening is in progress...'
+                      : 'Local rule screening is in progress...'}
                   </span>
                 </div>
               </div>
@@ -307,7 +291,7 @@ export const AgreementAnalyzerPage: React.FC = () => {
                   </span>
                   {analysis.engineUsed === 'ai' && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <Sparkles className="w-2.5 h-2.5" /> AI Evaluated ({analysis.modelName || AI_MODEL})
+                      <Sparkles className="w-2.5 h-2.5" /> AI-assisted screening
                     </span>
                   )}
                   {analysis.engineUsed !== 'ai' && (

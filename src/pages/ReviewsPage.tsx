@@ -15,7 +15,6 @@ import {
   X,
   AlertTriangle,
 } from 'lucide-react';
-import { VerifiedBadge } from '../components/common/VerifiedBadge';
 
 export const ReviewsPage: React.FC = () => {
   const { currentUser, reviews, addReview, showToast } = useApp();
@@ -55,8 +54,8 @@ export const ReviewsPage: React.FC = () => {
       overallRating,
       reviewText: reviewText.trim(),
       authorName: currentUser.fullName,
-      authorCollege: currentUser.college || 'Verified College Student',
-      authorVerified: currentUser.isStudentVerified,
+      authorCollege: currentUser.college || 'Not provided',
+      authorVerified: false,
       date: new Date().toISOString().split('T')[0],
     };
 
@@ -90,12 +89,13 @@ export const ReviewsPage: React.FC = () => {
             Landlord & Locality Community Reviews
           </h1>
           <p className="text-xs text-[#6a6a6a] mt-1">
-            Real student accounts of deposit return integrity, water backup, and maintenance in student zones.
+            Community-submitted reports are unverified and may be incomplete. Reviews are temporarily read-only while author verification and moderation controls are implemented.
           </p>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-semibold rounded-full transition-all shadow-xs cursor-pointer"
+          disabled
+          title="Review submissions are temporarily unavailable."
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-300 text-gray-600 text-xs font-semibold rounded-full cursor-not-allowed"
         >
           <PlusCircle className="w-4 h-4 text-[#ff385c]" />
           <span>Write a Landlord Review</span>
@@ -195,7 +195,6 @@ export const ReviewsPage: React.FC = () => {
             <div className="pt-3 border-t border-[#ebebeb] flex items-center justify-between text-xs text-[#6a6a6a]">
               <div className="flex items-center gap-1.5">
                 <span className="font-medium text-[#222222]">{rev.authorName}</span>
-                {rev.authorVerified && <VerifiedBadge size="sm" />}
               </div>
               <span className="text-[11px]">{rev.date}</span>
             </div>

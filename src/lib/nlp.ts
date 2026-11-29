@@ -47,7 +47,7 @@ const CLAUSE_RULES: ClauseRule[] = [
   {
     type: 'notice',
     title: 'Asymmetrical or One-Sided Notice Period',
-    triggerRegex: /(owner\s+may\s+terminate\s+with\s+(?:7|10|15)\s+days|immediate\s+vacation|without\s+any\s+prior\s+notice)/i,
+    triggerRegex: /(?:(?:owner|landlord)\s+(?:reserves?\s+the\s+)?right\s+to\s+terminate(?:\s+the\s+tenancy)?\s+with\s+\d+\s+days?\s+(?:written\s+)?notice|(?:owner|landlord)\s+may\s+terminate\s+with\s+\d+\s+days?|immediate\s+vacat\w*|without\s+any\s+prior\s+notice)/i,
     riskLevel: 'high',
     plainExplanation:
       'The landlord reserves the right to evict you on very short notice (7-15 days), while requiring you to give 1 to 2 months notice. This leaves you vulnerable to sudden homelessness during exam weeks.',
@@ -58,7 +58,7 @@ const CLAUSE_RULES: ClauseRule[] = [
   {
     type: 'escalation',
     title: 'Unreasonable Rent Escalation (>10%)',
-    triggerRegex: /(escalat(?:e|ion)\s+by\s+(?:12|15|20)%|increase\s+by\s+(?:12|15|20)%|rent\s+increase\s+of\s+15%)/i,
+    triggerRegex: /(?:escalat\w*|increase\w*)\s+(?:by\s+)?(?:1[1-9]|[2-9]\d)(?:\.\d+)?\s*%|rent\s+increase\s+of\s+(?:1[1-9]|[2-9]\d)(?:\.\d+)?\s*%/i,
     riskLevel: 'medium',
     plainExplanation:
       'An annual escalation of 12% to 20% is significantly higher than Gurugram market standards (typical student residential increments are 5% to 8%).',
@@ -80,7 +80,7 @@ const CLAUSE_RULES: ClauseRule[] = [
   {
     type: 'maintenance',
     title: 'Shifting Major Structural Repairs to Student Tenant',
-    triggerRegex: /(all\s+repairs\s+(?:including\s+seepage|plumbing|electrical)\s+shall\s+be\s+borne\s+by\s+tenant|tenant\s+responsible\s+for\s+structural)/i,
+    triggerRegex: /(?:(?:all|major|structural)\s+repairs?\s*(?:including|such as)?\s*(?:plumbing|seepage|electrical wiring|roof|structural)?[\s\S]{0,100}(?:borne by|paid by|responsibility of)\s+(?:the\s+)?tenant|tenant[\s\S]{0,80}(?:responsible for|shall bear|must pay for)\s+(?:all\s+)?(?:major\s+)?(?:structural\s+)?(?:repairs?|plumbing|seepage|electrical wiring))/i,
     riskLevel: 'medium',
     plainExplanation:
       'Building seepage, external pipe ruptures, and structural roof defects are the legal responsibility of the property owner, not college students living on rent.',
@@ -187,7 +187,7 @@ export function analyzeAgreementText(rawText: string): AgreementAnalysisResult {
       ? 'Alert: Multiple clauses heavily favor the landlord and risk complete loss of your security deposit. Do not sign without striking out flagged clauses.'
       : finalScore >= 30
       ? 'Notice: The agreement contains a few unbalanced conditions common in Gurugram, such as aggressive lock-in or unannounced entry.'
-      : 'Good News: The agreement is largely balanced and aligns with fair student tenancy guidelines.';
+      : 'No obvious high-risk terms were detected by this limited screening. This does not establish that the agreement is fair or legally compliant.';
 
   return {
     overallRiskScore: finalScore,
