@@ -12,6 +12,13 @@ import { MessagesPage } from './pages/MessagesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
+import { InfoPage, InfoPageName } from './pages/InfoPage';
+
+const INFO_PAGE_PATHS: Record<string, InfoPageName> = {
+  '/about': 'about',
+  '/contact': 'contact',
+  '/privacy': 'privacy',
+};
 
 const TAB_PATHS: Record<NavigationTab, string> = {
   discover: '/dashboard',
@@ -63,9 +70,13 @@ const AppContent: React.FC = () => {
         navigate('/login');
         return;
       }
-      if (currentPath !== '/' && currentPath !== '/login' && currentPath !== '/signup') {
+      if (currentPath !== '/' && currentPath !== '/login' && currentPath !== '/signup' && !INFO_PAGE_PATHS[currentPath]) {
         navigate('/');
       }
+      return;
+    }
+
+    if (INFO_PAGE_PATHS[currentPath]) {
       return;
     }
 
@@ -93,6 +104,10 @@ const AppContent: React.FC = () => {
       navigate(TAB_PATHS[activeTab]);
     }
   }, [activeTab, isAuthenticated]);
+
+  if (INFO_PAGE_PATHS[currentPath]) {
+    return <InfoPage page={INFO_PAGE_PATHS[currentPath]} onNavigate={navigate} />;
+  }
 
   // If logged out:
   if (!isAuthenticated) {

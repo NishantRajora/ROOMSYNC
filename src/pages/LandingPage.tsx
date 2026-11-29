@@ -339,19 +339,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
           <div className="flex items-center gap-6">
             <button
-              onClick={() => onNavigate('/signup')}
+              onClick={() => onNavigate('/about')}
               className="hover:text-[#222222] transition-colors cursor-pointer"
             >
               About
             </button>
             <button
-              onClick={() => onNavigate('/login')}
+              onClick={() => onNavigate('/contact')}
               className="hover:text-[#222222] transition-colors cursor-pointer"
             >
               Contact
             </button>
             <button
-              onClick={() => onNavigate('/signup')}
+              onClick={() => onNavigate('/privacy')}
               className="hover:text-[#222222] transition-colors cursor-pointer"
             >
               Privacy
