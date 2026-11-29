@@ -47,11 +47,12 @@ export const FloatingChat: React.FC = () => {
     );
   }
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputVal.trim() || !activeChatRecipient) return;
-    sendMessage(activeChatRecipient.id, activeChatRecipient.name, inputVal.trim());
-    setInputVal('');
+    if (await sendMessage(activeChatRecipient.id, activeChatRecipient.name, inputVal.trim())) {
+      setInputVal('');
+    }
   };
 
   return (
@@ -209,7 +210,7 @@ export const FloatingChat: React.FC = () => {
                           {isAccepted && (
                             <div className="p-1.5 bg-emerald-50 text-emerald-800 text-[10px] rounded-lg font-medium flex items-center gap-1">
                               <Sparkles className="w-3 h-3 text-emerald-600 shrink-0" />
-                              <span>Roommates confirmed! Pact & Bills unlocked.</span>
+                              <span>Request accepted. Shared pacts and expenses are not currently available.</span>
                             </div>
                           )}
                         </div>

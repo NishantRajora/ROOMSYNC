@@ -17,7 +17,6 @@ import {
   Scroll,
   Receipt,
 } from 'lucide-react';
-import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import { ChatMessage, UserProfile } from '../types';
 import { isMessageInConversation } from '../utils/chatUtils';
 
@@ -26,8 +25,6 @@ interface ActiveConversationPartner {
   fullName: string;
   avatarUrl?: string;
   subtitle: string;
-  isVerified: boolean;
-  isStudentVerified?: boolean;
   isLandlord?: boolean;
   lastMsg?: ChatMessage;
 }
@@ -121,25 +118,18 @@ export const MessagesPage: React.FC = () => {
       if (candidate) {
         subtitle = `${candidate.courseYear || 'Student'} • ${candidate.college || 'College'}`;
       } else if (registered) {
-        subtitle = `${registered.courseYear || registered.company || 'Student'} • ${registered.college || registered.userType || 'Verified'}`;
+        subtitle = `${registered.courseYear || registered.company || 'Member'} • ${registered.college || registered.userType || 'RoomSync member'}`;
       } else if (listing) {
-        subtitle = `Verified Landlord • ${listing.locality}`;
+        subtitle = `Listing contact • ${listing.locality}`;
       }
 
       const avatarUrl = candidate?.avatarUrl || registered?.avatarUrl || recipientMatch?.avatarUrl;
-      const isVerified = Boolean(
-        candidate?.isStudentVerified || candidate?.isProfessionalVerified ||
-        registered?.isStudentVerified || registered?.isProfessionalVerified ||
-        listing?.landlordVerified
-      );
 
       list.push({
         id,
         fullName,
         avatarUrl,
         subtitle,
-        isVerified,
-        isStudentVerified: Boolean(candidate?.isStudentVerified || registered?.isStudentVerified),
         isLandlord: Boolean(listing),
         lastMsg,
       });
@@ -175,11 +165,12 @@ export const MessagesPage: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [partnerMessages, activePartner]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim() || !activePartner) return;
-    sendMessage(activePartner.id, activePartner.fullName, inputText.trim());
-    setInputText('');
+    if (await sendMessage(activePartner.id, activePartner.fullName, inputText.trim())) {
+      setInputText('');
+    }
   };
 
   const startChatWith = (partner: { id: string; name: string; avatarUrl?: string }) => {
@@ -190,7 +181,7 @@ export const MessagesPage: React.FC = () => {
 
   // Filter candidates & registered accounts for the New Chat Modal
   const availableCandidates = useMemo(() => {
-    const map = new Map<string, { id: string; fullName: string; email?: string; avatarUrl?: string; subtitle: string; isVerified: boolean }>();
+    const map = new Map<string, { id: string; fullName: string; email?: string; avatarUrl?: string; subtitle: string }>();
 
     candidates.forEach((c) => {
       if (c.id !== currentUser.id) {
@@ -200,7 +191,6 @@ export const MessagesPage: React.FC = () => {
           email: c.email,
           avatarUrl: c.avatarUrl,
           subtitle: `${c.courseYear || 'Student'} • ${c.college || 'College'}`,
-          isVerified: Boolean(c.isStudentVerified || c.isProfessionalVerified),
         });
       }
     });
@@ -213,8 +203,7 @@ export const MessagesPage: React.FC = () => {
           fullName: p.fullName,
           email: p.email,
           avatarUrl: p.avatarUrl,
-          subtitle: `${p.courseYear || p.company || 'Student'} • ${p.college || p.userType || 'Verified'}`,
-          isVerified: Boolean(p.isStudentVerified || p.isProfessionalVerified),
+          subtitle: `${p.courseYear || p.company || 'Member'} • ${p.college || p.userType || 'RoomSync member'}`,
         });
       }
     });
@@ -254,7 +243,7 @@ export const MessagesPage: React.FC = () => {
             Flatmate & Listing Messages
           </h1>
           <p className="text-xs text-[#6a6a6a] mt-0.5">
-            Real-time conversations with prospective roommates and verified landlords.
+            Messages are stored for signed-in conversation participants. Identities and listing contacts are not independently verified.
           </p>
         </div>
 
@@ -337,7 +326,6 @@ export const MessagesPage: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-[#222222] truncate flex items-center gap-1">
                           {cand.fullName}
-                          {cand.isVerified && <VerifiedBadge size="sm" />}
                         </h4>
                         {lastMsg && (
                           <span className="text-[10px] text-[#6a6a6a] shrink-0 ml-1">
@@ -370,7 +358,7 @@ export const MessagesPage: React.FC = () => {
                 No conversations started yet
               </h3>
               <p className="text-xs text-[#6a6a6a] max-w-md mt-1.5 leading-relaxed">
-                Connect with compatible flatmates or verified property landlords. Reach out to discuss move-in dates, rent splitting, flat visits, or shared routines!
+                Connect with prospective flatmates or listing contacts. Confirm identity and property details independently before sharing money or personal information.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 max-w-lg w-full">
@@ -389,7 +377,7 @@ export const MessagesPage: React.FC = () => {
                 >
                   <Compass className="w-5 h-5 text-[#ff385c] mb-1.5 group-hover:scale-110 transition-transform" />
                   <span className="text-xs font-bold text-[#222222]">Discover Flats</span>
-                  <span className="text-[10px] text-[#6a6a6a] mt-0.5">Verified Listings</span>
+                  <span className="text-[10px] text-[#6a6a6a] mt-0.5">Unverified listings</span>
                 </button>
 
                 <button
@@ -423,7 +411,6 @@ export const MessagesPage: React.FC = () => {
                       <h3 className="font-heading font-bold text-sm text-[#222222]">
                         {activePartner.fullName}
                       </h3>
-                      {activePartner.isVerified && <VerifiedBadge size="sm" />}
                     </div>
                     <p className="text-[11px] text-[#6a6a6a]">
                       {activePartner.subtitle}
@@ -593,7 +580,7 @@ export const MessagesPage: React.FC = () => {
                                           className="flex-1 py-2 px-3 bg-[#10b981] hover:bg-[#059669] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                                         >
                                           <Check className="w-4 h-4" />
-                                          <span>Accept & Start Living Together</span>
+                                          <span>Accept roommate request</span>
                                         </button>
                                         <button
                                           onClick={() => respondRoommateRequest(msg.id, 'declined')}
@@ -607,40 +594,15 @@ export const MessagesPage: React.FC = () => {
                                         <span className="text-[11px] text-[#6a6a6a] flex items-center gap-1.5">
                                           <Clock className="w-3 h-3 text-amber-500" /> Waiting for {activePartner.fullName} to accept...
                                         </span>
-                                        <button
-                                          onClick={() => respondRoommateRequest(msg.id, 'accepted')}
-                                          className="text-[10px] font-bold text-[#ff385c] hover:underline cursor-pointer"
-                                          title="Simulate partner accepting for testing"
-                                        >
-                                          (Test: Simulate Accept)
-                                        </button>
                                       </div>
                                     )}
                                   </div>
                                 )}
 
-                                {/* Action Shortcuts when Accepted */}
                                 {isAccepted && (
                                   <div className="pt-2 space-y-2">
-                                    <div className="p-2.5 bg-[#ecfdf5] rounded-xl border border-[#a7f3d0] text-xs text-[#065f46] font-medium flex items-center gap-1.5">
-                                      <Sparkles className="w-4 h-4 text-[#10b981] shrink-0" />
-                                      <span>Roommates confirmed! Roommate Pact & Bill Splitter are now unlocked.</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 pt-1">
-                                      <button
-                                        onClick={() => setActiveTab('pact')}
-                                        className="flex-1 py-2 px-3 bg-[#222222] hover:bg-black text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                                      >
-                                        <Scroll className="w-3.5 h-3.5 text-[#ff385c]" />
-                                        <span>Create Roommate Pact &rarr;</span>
-                                      </button>
-                                      <button
-                                        onClick={() => setActiveTab('bills')}
-                                        className="flex-1 py-2 px-3 bg-white hover:bg-[#f7f7f7] text-[#222222] text-xs font-bold rounded-xl border border-[#ebebeb] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                                      >
-                                        <Receipt className="w-3.5 h-3.5 text-[#ff385c]" />
-                                        <span>Split Flat Bills &rarr;</span>
-                                      </button>
+                                    <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 font-medium">
+                                      Request accepted. Shared pacts and expense tracking are not currently available.
                                     </div>
                                   </div>
                                 )}
@@ -770,7 +732,6 @@ export const MessagesPage: React.FC = () => {
                           <div className="min-w-0">
                             <h5 className="text-xs font-bold text-[#222222] truncate flex items-center gap-1">
                               {cand.fullName}
-                              {cand.isVerified && <VerifiedBadge size="sm" />}
                             </h5>
                             <p className="text-[11px] text-[#6a6a6a] truncate">
                               {cand.subtitle}
@@ -799,7 +760,7 @@ export const MessagesPage: React.FC = () => {
               {availableLandlords.length > 0 && (
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#6a6a6a] mb-2 mt-4">
-                    Verified Landlords
+                    Listing contacts
                   </h4>
                   <div className="space-y-2">
                     {availableLandlords.map((landlord) => (

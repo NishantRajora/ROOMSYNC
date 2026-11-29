@@ -18,7 +18,7 @@ import {
 import L from 'leaflet';
 
 export const SafetyMapPage: React.FC = () => {
-  const { localities, selectedLocality, setSelectedLocality, setActiveTab } = useApp();
+  const { localities, selectedLocality, setSelectedLocality, setActiveTab, setListingSearchQuery } = useApp();
   const [activeLayer, setActiveLayer] = useState<'all' | 'night' | 'transit'>('all');
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -64,8 +64,16 @@ export const SafetyMapPage: React.FC = () => {
 
     // Add locality markers
     localities.forEach((loc) => {
+      const markerValue =
+        activeLayer === 'night'
+          ? `${loc.nightSafetyScore}`
+          : activeLayer === 'transit'
+          ? `${loc.transitPoints.length} hubs`
+          : `${loc.safetyScore}`;
       const color =
-        loc.riskLevel === 'low'
+        activeLayer === 'transit'
+          ? '#0284c7'
+          : loc.riskLevel === 'low'
           ? '#10b981'
           : loc.riskLevel === 'medium'
           ? '#f59e0b'
@@ -76,7 +84,7 @@ export const SafetyMapPage: React.FC = () => {
         html: `
           <div style="background-color: ${color}; color: white; border: 2px solid white; border-radius: 12px; padding: 4px 8px; font-size: 11px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.25); white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 4px;">
             <span>${loc.name.split(' ')[0]}</span>
-            <span style="background: rgba(0,0,0,0.2); padding: 1px 4px; border-radius: 6px;">${loc.safetyScore}</span>
+            <span style="background: rgba(0,0,0,0.2); padding: 1px 4px; border-radius: 6px;">${markerValue}</span>
           </div>
         `,
         iconSize: [80, 26],
@@ -95,7 +103,7 @@ export const SafetyMapPage: React.FC = () => {
     return () => {
       // clean up if component unmounts
     };
-  }, [localities]);
+  }, [localities, activeLayer]);
 
   // Center on selected locality when clicked
   const handleSelectLocality = (loc: SafetyLocality) => {
@@ -122,7 +130,7 @@ export const SafetyMapPage: React.FC = () => {
             Student Safety & Locality Risk Map
           </h1>
           <p className="text-xs text-[#6a6a6a] mt-1">
-            Real-world locality risk assessments, night street lighting, and campus commute times.
+            Illustrative locality indicators only; these are not live or independently verified safety reports.
           </p>
         </div>
 
@@ -156,7 +164,7 @@ export const SafetyMapPage: React.FC = () => {
                 : 'text-[#6a6a6a] hover:text-[#222222]'
             }`}
           >
-            Transit & Shuttle
+            Listed Transit Points
           </button>
         </div>
       </div>
@@ -338,10 +346,13 @@ export const SafetyMapPage: React.FC = () => {
               </span>
             </div>
             <button
-              onClick={() => setActiveTab('discover')}
+              onClick={() => {
+                setListingSearchQuery(active.name);
+                setActiveTab('discover');
+              }}
               className="px-4 py-2 bg-[#ff385c] hover:bg-[#e00b41] text-white shadow-xs text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
             >
-              Browse Flats in {active.name.split(' ')[0]} &rarr;
+              Browse Flats in {active.name} &rarr;
             </button>
           </div>
         </div>

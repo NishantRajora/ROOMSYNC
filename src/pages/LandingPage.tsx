@@ -79,9 +79,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="max-w-4xl mx-auto space-y-6">
-          {/* Gold Pilot Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#fef9c3] border border-[#fde047] text-[#854d0e] rounded-full text-xs font-semibold shadow-subtle">
-            <span>🎓 Verified College Student Housing Network</span>
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#f7f7f7] border border-[#ebebeb] text-[#6a6a6a] rounded-full text-xs font-semibold shadow-subtle">
+            <span>Roommate discovery and rental tools</span>
           </div>
 
           {/* Large Bold Headline */}
@@ -91,7 +90,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
           {/* Subheadline */}
           <p className="text-base sm:text-lg text-[#6a6a6a] max-w-2xl mx-auto leading-relaxed">
-            India's first AI-powered flatmate matching and safe-renting platform built for college students. Verified peers, trusted listings, zero scams.
+            Explore roommate profiles and user-submitted housing information. RoomSync does not independently verify identities, listings, or safety reports.
           </p>
 
           {/* Three CTA Buttons */}
@@ -148,10 +147,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </span>
               <div className="space-y-2">
                 <h3 className="font-heading font-bold text-base text-[#222222]">
-                  Verify your student ID
+                  Confirm your email
                 </h3>
                 <p className="text-xs text-[#6a6a6a] leading-relaxed">
-                  Sign up with your college email — get the gold Verified Student badge instantly
+                  Confirm your account email to sign in. Email confirmation does not verify student identity.
                 </p>
               </div>
             </div>
@@ -196,7 +195,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   Move in safely
                 </h3>
                 <p className="text-xs text-[#6a6a6a] leading-relaxed">
-                  Use our trust scores, safety map, and SOS visit tool before signing anything
+                  Review user-submitted listing details, consult illustrative map indicators, and verify property ownership independently.
                 </p>
               </div>
             </div>

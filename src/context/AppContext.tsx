@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import {
   UserProfile,
   Listing,
@@ -14,17 +14,9 @@ import {
 import { getConversationId } from '../utils/chatUtils';
 import {
   CURRENT_USER,
-  CANDIDATE_PROFILES,
-  SEED_LISTINGS,
   SAFETY_LOCALITIES,
-  SEED_REVIEWS,
 } from '../data/seedData';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { computeSHA256 } from '../lib/crypto';
-import { buildPactDocumentText } from '../lib/pactDocument';
-import confetti from 'canvas-confetti';
-
-const getFinalizedRoommatesStorageKey = (userId: string) => `roomsync_finalized_roommates_${userId}`;
 
 export type NavigationTab =
   | 'discover'
@@ -37,104 +29,6 @@ export type NavigationTab =
   | 'messages'
   | 'profile';
 
-export const INITIAL_REGISTERED_ACCOUNTS: UserAccount[] = [
-  {
-    id: 'usr_me_001',
-    email: 'aarav.sharma@college.edu',
-    password: 'password123',
-    profile: CURRENT_USER,
-    createdAt: '2026-08-15T10:00:00Z',
-    lastLoginAt: '2026-10-02T10:00:00Z',
-  },
-  {
-    id: 'usr_pro_002',
-    email: 'priya.patel@work.com',
-    password: 'password123',
-    profile: {
-      id: 'usr_pro_002',
-      fullName: 'Priya Patel',
-      email: 'priya.patel@work.com',
-      userType: 'professional',
-      gender: 'female',
-      courseYear: 'Senior UX Designer @ FinTech Corp',
-      company: 'FinTech Corp',
-      workEmail: 'priya.patel@work.com',
-      isStudentVerified: false,
-      isProfessionalVerified: true,
-      profileCompletion: 100,
-      budgetMin: 12000,
-      budgetMax: 20000,
-      sleepSchedule: 'early_bird',
-      bedtime: '10:30 PM',
-      wakeTime: '06:30 AM',
-      cleanliness: 'neat_freak',
-      cleanlinessRating: 5,
-      socialHabits: 'ambivert',
-      foodPreference: 'pure_veg',
-      studyHabits: 'deep_silence',
-      studySchedule: '9 AM – 6 PM Corporate / Hybrid',
-      noiseTolerance: 'Weekends only · Calm work environment',
-      smokingDrinkingTolerance: 'Strictly non-smoking & alcohol-free',
-      roomSharingPreference: 'private',
-      dealbreakers: [
-        'No indoor smoking (balcony only)',
-        'Dishes must be washed immediately after eating',
-        'Strict quiet hours after 11 PM',
-      ],
-      preferredLocalities: ['Sector 23', 'Cyber Hub', 'DLF Phase 3'],
-      bio: 'Senior UX Designer in tech. Hybrid schedule (office + WFH). Looking for a tidy, respectful flatmate in a modern 2BHK/3BHK.',
-      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&h=400&q=80',
-      upiId: 'priya.patel@okaxis',
-      phone: '+91 98201 54321',
-      createdAt: '2026-08-01T09:00:00Z',
-    },
-    createdAt: '2026-08-01T09:00:00Z',
-  },
-  {
-    id: 'usr_pro_003',
-    email: 'vikram.singh@gmail.com',
-    password: 'password123',
-    profile: {
-      id: 'usr_pro_003',
-      fullName: 'Vikram Singh',
-      email: 'vikram.singh@gmail.com',
-      userType: 'professional',
-      gender: 'male',
-      courseYear: 'Software Engineer @ CloudOps',
-      company: 'CloudOps',
-      workEmail: 'vikram@cloudops.io',
-      isStudentVerified: false,
-      isProfessionalVerified: true,
-      profileCompletion: 95,
-      budgetMin: 14000,
-      budgetMax: 24000,
-      sleepSchedule: 'night_owl',
-      bedtime: '01:30 AM',
-      wakeTime: '08:30 AM',
-      cleanliness: 'moderate',
-      cleanlinessRating: 4,
-      socialHabits: 'extrovert',
-      foodPreference: 'non_veg',
-      studyHabits: 'ambient_music',
-      studySchedule: 'Tech worker / night coder',
-      noiseTolerance: 'Social weekends welcome · Chill music',
-      smokingDrinkingTolerance: 'Social drinking OK, zero indoor smoke',
-      roomSharingPreference: 'private',
-      dealbreakers: [
-        'No indoor smoking',
-        'Equal split of bills by 1st of month',
-      ],
-      preferredLocalities: ['Sector 23', 'Golf Course Road', 'DLF Phase 3'],
-      bio: 'Cloud Backend Engineer. Enjoys tech, gaming, and home cooking. Easygoing and punctual with bills.',
-      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&h=400&q=80',
-      upiId: 'vikram.singh@icici',
-      phone: '+91 99345 67890',
-      createdAt: '2026-08-12T14:00:00Z',
-    },
-    createdAt: '2026-08-12T14:00:00Z',
-  },
-];
-
 interface AppContextType {
   currentUser: UserProfile;
   isAuthenticated: boolean;
@@ -143,10 +37,8 @@ interface AppContextType {
   listingSearchQuery: string;
   setListingSearchQuery: (query: string) => void;
   updateCurrentUser: (updates: Partial<UserProfile>) => void;
-  verifyCollegeEmail: (email: string, otp: string) => Promise<{ success: boolean; message: string }>;
-  verifyProfessionalEmail: (email: string, otp: string) => Promise<{ success: boolean; message: string }>;
-  sendVerificationOtp: (email: string) => Promise<{ success: boolean; otp: string }>;
-  generatedOtp: string | null;
+  isProfileDiscoverable: boolean;
+  setProfileDiscoverable: (enabled: boolean) => Promise<boolean>;
 
   // Multi-user authentication & profile registry
   registeredAccounts: UserAccount[];
@@ -156,17 +48,16 @@ interface AppContextType {
     email: string;
     password?: string;
     profileUpdates: Partial<UserProfile>;
-  }) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
+  }) => Promise<{ success: boolean; message?: string; user?: UserProfile; requiresEmailConfirmation?: boolean }>;
   logout: () => Promise<void>;
 
   // Candidates & Matches
   candidates: UserProfile[];
-  addCandidate: (candidate: UserProfile) => void;
 
   // Listings
   listings: Listing[];
-  addListing: (listing: Listing) => void;
-  deleteListing: (listingId: string) => void;
+  addListing: (listing: Listing) => Promise<boolean>;
+  deleteListing: (listingId: string) => Promise<boolean>;
   selectedListing: Listing | null;
   setSelectedListing: (listing: Listing | null) => void;
 
@@ -177,7 +68,7 @@ interface AppContextType {
 
   // Pacts
   pacts: RoommatePact[];
-  addPact: (pact: RoommatePact) => void;
+  addPact: (pact: RoommatePact) => Promise<boolean>;
   deletePact: (id: string) => void;
   signPact: (pactId: string, signerName: string, signatureText: string) => Promise<void>;
 
@@ -194,7 +85,7 @@ interface AppContextType {
 
   // Messages & Chat
   messages: ChatMessage[];
-  sendMessage: (recipientId: string, recipientName: string, text: string) => void;
+  sendMessage: (recipientId: string, recipientName: string, text: string) => Promise<boolean>;
   isFloatingChatOpen: boolean;
   setIsFloatingChatOpen: (open: boolean) => void;
   activeChatRecipient: { id: string; name: string; avatarUrl?: string } | null;
@@ -220,195 +111,95 @@ interface AppContextType {
   toastMessage: string | null;
   showToast: (msg: string) => void;
 
-  // Auth toggle for preview
-  setIsAuthenticated: (val: boolean) => void;
   onboardingStep: number | null;
   setOnboardingStep: (step: number | null) => void;
 }
 
+const enumOrDefault = <T extends string>(
+  value: unknown,
+  allowedValues: readonly T[],
+  fallback: T
+): T => {
+  if (typeof value !== 'string') return fallback;
+  return allowedValues.find((allowedValue) => allowedValue === value) || fallback;
+};
+
+const publicProfileFromRow = (row: unknown): UserProfile | null => {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+  const record = row as Record<string, unknown>;
+  if (typeof record.user_id !== 'string' || !record.user_id) return null;
+  if (!record.profile || typeof record.profile !== 'object' || Array.isArray(record.profile)) return null;
+
+  const profile = record.profile as Record<string, unknown>;
+  const localities = Array.isArray(profile.preferredLocalities)
+    ? profile.preferredLocalities.filter((locality): locality is string => typeof locality === 'string')
+    : [];
+  const numberOrDefault = (value: unknown, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  const stringOrDefault = (value: unknown, fallback = '') =>
+    typeof value === 'string' ? value : fallback;
+
+  return {
+    id: record.user_id,
+    fullName: stringOrDefault(profile.fullName, 'RoomSync member'),
+    email: '',
+    userType: enumOrDefault(profile.userType, ['student', 'professional', 'freelancer', 'other'], 'other'),
+    college: stringOrDefault(profile.college) || undefined,
+    company: stringOrDefault(profile.company) || undefined,
+    courseYear: stringOrDefault(profile.courseYear) || undefined,
+    isStudentVerified: false,
+    isProfessionalVerified: false,
+    profileCompletion: 0,
+    gender: enumOrDefault(profile.gender, ['male', 'female', 'non_binary', 'prefer_not_to_say'], 'prefer_not_to_say'),
+    budgetMin: numberOrDefault(profile.budgetMin, 0),
+    budgetMax: numberOrDefault(profile.budgetMax, 0),
+    sleepSchedule: enumOrDefault(profile.sleepSchedule, ['early_bird', 'night_owl', 'flexible'], 'flexible'),
+    cleanliness: enumOrDefault(profile.cleanliness, ['relaxed', 'moderate', 'neat_freak'], 'moderate'),
+    socialHabits: enumOrDefault(profile.socialHabits, ['introvert', 'ambivert', 'extrovert'], 'ambivert'),
+    foodPreference: enumOrDefault(profile.foodPreference, ['pure_veg', 'jain', 'eggetarian', 'non_veg', 'vegan'], 'pure_veg'),
+    studyHabits: enumOrDefault(profile.studyHabits, ['deep_silence', 'ambient_music', 'group_study'], 'ambient_music'),
+    preferredLocalities: localities,
+    bio: stringOrDefault(profile.bio),
+    avatarUrl: stringOrDefault(profile.avatarUrl),
+    upiId: '',
+    createdAt: stringOrDefault(record.updated_at, new Date().toISOString()),
+  };
+};
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [registeredAccounts, setRegisteredAccounts] = useState<UserAccount[]>(() => {
-    const saved = localStorage.getItem('roomsync_registered_accounts');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return INITIAL_REGISTERED_ACCOUNTS;
-  });
-
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('roomsync_auth') === 'true';
-  });
-
-  const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
-    const isAuth = localStorage.getItem('roomsync_auth') === 'true';
-    const activeId = localStorage.getItem('roomsync_current_user_id');
-    const savedUser = localStorage.getItem('roomsync_current_user');
-
-    if (isAuth) {
-      if (activeId) {
-        const savedAccountsStr = localStorage.getItem('roomsync_registered_accounts');
-        if (savedAccountsStr) {
-          try {
-            const accounts: UserAccount[] = JSON.parse(savedAccountsStr);
-            const found = accounts.find((a) => a.id === activeId);
-            if (found) return found.profile;
-          } catch (e) {
-            console.error(e);
-          }
-        }
-      }
-      if (savedUser) {
-        try {
-          return JSON.parse(savedUser);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-    return INITIAL_REGISTERED_ACCOUNTS[0].profile;
+  const [registeredAccounts, setRegisteredAccounts] = useState<UserAccount[]>([]);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState<UserProfile>({
+    ...CURRENT_USER,
+    isStudentVerified: false,
+    isProfessionalVerified: false,
   });
 
   const [activeTab, setActiveTab] = useState<NavigationTab>('discover');
   const [listingSearchQuery, setListingSearchQuery] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState<string | null>('482910');
-
-  const [candidates, setCandidates] = useState<UserProfile[]>(() => {
-    const base = [...CANDIDATE_PROFILES];
-    try {
-      const savedAccountsStr = localStorage.getItem('roomsync_registered_accounts');
-      if (savedAccountsStr) {
-        const accs: UserAccount[] = JSON.parse(savedAccountsStr);
-        const existingIds = new Set(base.map((c) => c.id));
-        accs.forEach((a) => {
-          if (a.profile && a.profile.id && !existingIds.has(a.profile.id)) {
-            base.push(a.profile);
-            existingIds.add(a.profile.id);
-          }
-        });
-      }
-    } catch (_) { }
-    return base;
-  });
-  const [listings, setListings] = useState<Listing[]>(() => {
-    try {
-      const saved = localStorage.getItem('roomsync_listings');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const dummyIds = new Set(['list_001', 'list_002', 'list_003', 'list_004']);
-          const clean = parsed.filter((l: any) => l && l.id && !dummyIds.has(l.id));
-          localStorage.setItem('roomsync_listings', JSON.stringify(clean));
-          return clean;
-        }
-      }
-    } catch (_) { }
-    return [];
-  });
+  const [candidates, setCandidates] = useState<UserProfile[]>([]);
+  const [isProfileDiscoverable, setIsProfileDiscoverable] = useState(false);
+  const [listings, setListings] = useState<Listing[]>([]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
   const [localities] = useState<SafetyLocality[]>(SAFETY_LOCALITIES);
   const [selectedLocality, setSelectedLocality] = useState<SafetyLocality | null>(SAFETY_LOCALITIES[0]);
 
-  const SEED_EXPENSE_IDS = new Set(['exp_001', 'exp_002', 'exp_003', 'exp_004']);
+  const [pacts, setPacts] = useState<RoommatePact[]>([]);
 
-  const [pacts, setPacts] = useState<RoommatePact[]>(() => {
-    try {
-      const saved = localStorage.getItem('roomsync_pacts');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Remove default dummy seed pact (pact_001)
-          const clean = parsed.filter((p: any) => p && p.id !== 'pact_001');
-          localStorage.setItem('roomsync_pacts', JSON.stringify(clean));
-          return clean;
-        }
-      }
-    } catch (_) { }
-    return [];
-  });
+  const [expenses, setExpenses] = useState<Expense[]>([]);
 
-  const [expenses, setExpenses] = useState<Expense[]>(() => {
-    try {
-      const saved = localStorage.getItem('roomsync_expenses');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Remove default dummy seed expenses
-          const clean = parsed.filter((e: any) => e && !SEED_EXPENSE_IDS.has(e.id));
-          localStorage.setItem('roomsync_expenses', JSON.stringify(clean));
-          return clean;
-        }
-      }
-    } catch (_) { }
-    return [];
-  });
+  const [reviews, setReviews] = useState<Review[]>([]);
 
-  const [reviews, setReviews] = useState<Review[]>(() => {
-    const saved = localStorage.getItem('roomsync_reviews');
-    return saved ? JSON.parse(saved) : SEED_REVIEWS;
-  });
-
-  const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    try {
-      const saved = localStorage.getItem('roomsync_messages');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Remove pre-existing mock messages (msg_1, msg_2)
-          return parsed.filter((m: any) => m && m.id !== 'msg_1' && m.id !== 'msg_2');
-        }
-      }
-    } catch (e) {
-      console.warn('Error parsing cached messages:', e);
-    }
-    return [];
-  });
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [isFloatingChatOpen, setIsFloatingChatOpen] = useState(false);
   const [activeChatRecipient, setActiveChatRecipient] = useState<{ id: string; name: string; avatarUrl?: string } | null>(null);
 
   // Finalized co-living roommates
-  const [finalizedRoommates, setFinalizedRoommates] = useState<FinalizedRoommate[]>(() => {
-    try {
-      const saved =
-        localStorage.getItem(getFinalizedRoommatesStorageKey(currentUser.id)) ||
-        localStorage.getItem('roomsync_finalized_roommates');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed.filter((roommate) => roommate?.id !== currentUser.id);
-      }
-    } catch (e) {
-      console.warn('Error parsing cached finalized roommates:', e);
-    }
-    return [];
-  });
-  const hasLoadedInitialRoommates = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoadedInitialRoommates.current) {
-      hasLoadedInitialRoommates.current = true;
-      return;
-    }
-
-    try {
-      const saved = localStorage.getItem(getFinalizedRoommatesStorageKey(currentUser.id));
-      const parsed = saved ? JSON.parse(saved) : [];
-      if (!Array.isArray(parsed)) {
-        throw new Error('Cached roommates must be an array.');
-      }
-      setFinalizedRoommates(parsed.filter((roommate) => roommate?.id !== currentUser.id));
-    } catch (error) {
-      console.warn('Error loading account roommates:', error);
-      setFinalizedRoommates([]);
-    }
-  }, [currentUser.id]);
+  const [finalizedRoommates, setFinalizedRoommates] = useState<FinalizedRoommate[]>([]);
 
   // Helper to derive & sync finalized roommates across devices from accepted messages & cloud table
   const deriveAndSyncRoommates = useCallback(
@@ -442,15 +233,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                   ? data.user2_name || 'Roommate'
                   : data.user1_name || 'Roommate';
               const cand = candidates.find((c) => c.id === partnerId);
-              const reg = registeredAccounts.find((a) => a.id === partnerId || a.profile?.id === partnerId)?.profile;
               roommateMap.set(partnerId, {
                 id: partnerId,
-                name: cand?.fullName || reg?.fullName || partnerName,
-                email: cand?.email || reg?.email || `${partnerId}@college.edu`,
-                phone: cand?.phone || reg?.phone || '+91 98765 43210',
-                upi: cand?.upiId || reg?.upiId || `${partnerName.toLowerCase().replace(/\s+/g, '.')}@upi`,
-                avatarUrl: cand?.avatarUrl || reg?.avatarUrl,
-                collegeOrCompany: cand?.college || reg?.college || reg?.company || 'Verified Roommate',
+                name: cand?.fullName || partnerName,
+                email: cand?.email,
+                phone: cand?.phone,
+                upi: cand?.upiId,
+                avatarUrl: cand?.avatarUrl,
+                collegeOrCompany: cand?.college || cand?.company || 'Roommate',
                 finalizedAt: cr.created_at || new Date().toISOString(),
               });
             }
@@ -473,15 +263,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
             if (partnerId && partnerId !== activeUser.id && !roommateMap.has(partnerId)) {
               const cand = candidates.find((c) => c.id === partnerId);
-              const reg = registeredAccounts.find((a) => a.id === partnerId || a.profile?.id === partnerId)?.profile;
               roommateMap.set(partnerId, {
                 id: partnerId,
-                name: cand?.fullName || reg?.fullName || partnerName,
-                email: cand?.email || reg?.email || `${partnerId}@college.edu`,
-                phone: cand?.phone || reg?.phone || '+91 98765 43210',
-                upi: cand?.upiId || reg?.upiId || `${partnerName.toLowerCase().replace(/\s+/g, '.')}@upi`,
-                avatarUrl: cand?.avatarUrl || reg?.avatarUrl || (m.senderId === activeUser.id ? m.recipientAvatar : undefined),
-                collegeOrCompany: cand?.college || reg?.college || reg?.company || 'Verified Roommate',
+                name: cand?.fullName || partnerName,
+                email: cand?.email,
+                phone: cand?.phone,
+                upi: cand?.upiId,
+                avatarUrl: cand?.avatarUrl || (m.senderId === activeUser.id ? m.recipientAvatar : undefined),
+                collegeOrCompany: cand?.college || cand?.company || 'Roommate',
                 finalizedAt: m.timestamp || new Date().toISOString(),
               });
             }
@@ -489,16 +278,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         });
 
         const updated = Array.from(roommateMap.values());
-        localStorage.setItem(getFinalizedRoommatesStorageKey(activeUser.id), JSON.stringify(updated));
         return updated;
       });
     },
-    [candidates, registeredAccounts]
+    [candidates]
   );
 
   const [activeVisitAlert, setActiveVisitAlert] = useState<VisitAlert | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    localStorage.removeItem('roomsync_auth');
+    localStorage.removeItem('roomsync_registered_accounts');
+    localStorage.removeItem('roomsync_current_user');
+    localStorage.removeItem('roomsync_current_user_id');
+    localStorage.removeItem('roomsync_listings');
+    localStorage.removeItem('roomsync_pacts');
+    localStorage.removeItem('roomsync_expenses');
+    localStorage.removeItem('roomsync_reviews');
+    localStorage.removeItem('roomsync_messages');
+    localStorage.removeItem('roomsync_finalized_roommates');
+  }, []);
 
   // Listen to Supabase Auth state
   useEffect(() => {
@@ -514,12 +315,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           .maybeSingle()
           .then(({ data: row }) => {
             if (row && row.profile) {
-              const loaded = row.profile as UserProfile;
+              const loaded = {
+                ...(row.profile as UserProfile),
+                id: row.id,
+                isStudentVerified: false,
+                isProfessionalVerified: false,
+              };
+              setMessages([]);
+              setFinalizedRoommates([]);
+              setIsProfileDiscoverable(Boolean(row.is_discoverable));
               setCurrentUser(loaded);
-              localStorage.setItem('roomsync_current_user', JSON.stringify(loaded));
-              localStorage.setItem('roomsync_current_user_id', loaded.id);
               setIsAuthenticated(true);
-              localStorage.setItem('roomsync_auth', 'true');
             }
           });
       }
@@ -537,19 +343,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             .maybeSingle();
 
           if (row && row.profile) {
-            const loaded = row.profile as UserProfile;
+            const loaded = {
+              ...(row.profile as UserProfile),
+              id: row.id,
+              isStudentVerified: false,
+              isProfessionalVerified: false,
+            };
+            setMessages([]);
+            setFinalizedRoommates([]);
+            setIsProfileDiscoverable(Boolean(row.is_discoverable));
             setCurrentUser(loaded);
-            localStorage.setItem('roomsync_current_user', JSON.stringify(loaded));
-            localStorage.setItem('roomsync_current_user_id', loaded.id);
             setIsAuthenticated(true);
-            localStorage.setItem('roomsync_auth', 'true');
           }
         } catch (err) {
           console.warn('Could not read user profile from Supabase:', err);
         }
       } else if (event === 'SIGNED_OUT') {
         setIsAuthenticated(false);
-        localStorage.setItem('roomsync_auth', 'false');
+        setIsProfileDiscoverable(false);
+        setCurrentUser({ ...CURRENT_USER, isStudentVerified: false, isProfessionalVerified: false });
+        setRegisteredAccounts([]);
+        setMessages([]);
+        setFinalizedRoommates([]);
+        setCandidates([]);
+        setListings([]);
+        setPacts([]);
+        setExpenses([]);
+        setReviews([]);
+        setActiveChatRecipient(null);
       }
     });
 
@@ -560,43 +381,55 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Fetch cloud data from Supabase on mount
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !isAuthenticated) return;
 
     const loadCloudData = async () => {
       try {
-        const [profilesRes, listingsRes, pactsRes, expensesRes, reviewsRes, messagesRes, roommatesRes] = await Promise.allSettled([
-          supabase.from('profiles').select('*'),
+        const [profilesRes, listingsRes, messagesRes, publicProfilesRes] = await Promise.allSettled([
+          supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle(),
           supabase.from('listings').select('data'),
-          supabase.from('pacts').select('data'),
-          supabase.from('expenses').select('data'),
-          supabase.from('reviews').select('data'),
           supabase.from('messages').select('data'),
-          supabase.from('roommates').select('*'),
+          supabase.from('public_profiles').select('user_id, profile, updated_at'),
         ]);
 
-        if (profilesRes.status === 'fulfilled' && profilesRes.value.data && profilesRes.value.data.length > 0) {
-          const cloudAccounts = profilesRes.value.data
-            .map((row: any): UserAccount | null => {
-              if (!row?.profile || !row.id) return null;
-              const profile = { ...row.profile, id: row.id } as UserProfile;
-              return {
-                id: row.id,
-                email: row.email || profile.email,
-                profile,
-                createdAt: profile.createdAt || row.updated_at || new Date().toISOString(),
-              };
-            })
-            .filter((account): account is UserAccount => Boolean(account));
+        for (const [label, result] of [
+          ['profiles', profilesRes],
+          ['listings', listingsRes],
+          ['messages', messagesRes],
+          ['discoverable profiles', publicProfilesRes],
+        ] as const) {
+          if (result.status === 'rejected') {
+            console.error(`Could not load ${label}:`, result.reason);
+          } else if (result.value.error) {
+            console.error(`Could not load ${label}:`, result.value.error.message);
+          }
+        }
 
-          setRegisteredAccounts((prev) => {
-            const accounts = new Map(prev.map((account) => [account.id, account]));
-            cloudAccounts.forEach((account) => {
-              accounts.set(account.id, { ...accounts.get(account.id), ...account });
-            });
-            const merged = Array.from(accounts.values());
-            localStorage.setItem('roomsync_registered_accounts', JSON.stringify(merged));
-            return merged;
-          });
+        if (profilesRes.status === 'fulfilled' && profilesRes.value.data?.profile) {
+          const row = profilesRes.value.data;
+          setIsProfileDiscoverable(Boolean(row.is_discoverable));
+          const profile = {
+            ...row.profile,
+            id: row.id,
+            isStudentVerified: false,
+            isProfessionalVerified: false,
+          } as UserProfile;
+          setRegisteredAccounts([{
+            id: row.id,
+            email: row.email || profile.email,
+            profile,
+            createdAt: profile.createdAt || row.updated_at || new Date().toISOString(),
+          }]);
+        }
+
+        if (publicProfilesRes.status === 'fulfilled' && publicProfilesRes.value.data) {
+          const discoverableProfiles = publicProfilesRes.value.data
+            .map((row: unknown) => publicProfileFromRow(row))
+            .filter((profile): profile is UserProfile => Boolean(profile))
+            .filter((profile) => profile.id !== currentUser.id);
+          setCandidates(discoverableProfiles);
+        } else {
+          setCandidates([]);
         }
 
         if (listingsRes.status === 'fulfilled' && listingsRes.value.data && listingsRes.value.data.length > 0) {
@@ -610,40 +443,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           });
         }
 
-        if (pactsRes.status === 'fulfilled' && pactsRes.value.data && pactsRes.value.data.length > 0) {
-          const cloudPacts = pactsRes.value.data
-            .map((r: any) => r.data as RoommatePact)
-            .filter((p: any) => p && p.id !== 'pact_001');
-          setPacts((prev) => {
-            const ids = new Set(cloudPacts.map((p) => p.id));
-            return [...cloudPacts, ...prev.filter((p) => !ids.has(p.id))];
-          });
-          Promise.resolve(supabase.from('pacts').delete().eq('id', 'pact_001')).catch(() => { });
-        }
-
-        if (expensesRes.status === 'fulfilled' && expensesRes.value.data && expensesRes.value.data.length > 0) {
-          const cloudExpenses = expensesRes.value.data
-            .map((r: any) => r.data as Expense)
-            .filter((e: any) => e && !SEED_EXPENSE_IDS.has(e.id));
-          setExpenses((prev) => {
-            const ids = new Set(cloudExpenses.map((e) => e.id));
-            return [...cloudExpenses, ...prev.filter((e) => !ids.has(e.id))];
-          });
-          Promise.resolve(supabase.from('expenses').delete().in('id', ['exp_001', 'exp_002', 'exp_003', 'exp_004'])).catch(() => { });
-        }
-
-        if (reviewsRes.status === 'fulfilled' && reviewsRes.value.data && reviewsRes.value.data.length > 0) {
-          const cloudReviews = reviewsRes.value.data.map((r: any) => r.data as Review);
-          setReviews((prev) => {
-            const ids = new Set(cloudReviews.map((r) => r.id));
-            return [...cloudReviews, ...prev.filter((r) => !ids.has(r.id))];
-          });
-        }
-
-        const cloudRoommates =
-          roommatesRes.status === 'fulfilled' && roommatesRes.value.data
-            ? roommatesRes.value.data
-            : [];
+        const cloudRoommates: never[] = [];
 
         if (messagesRes.status === 'fulfilled' && messagesRes.value.data && messagesRes.value.data.length > 0) {
           const cloudMessages = messagesRes.value.data
@@ -660,20 +460,57 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         } else {
           deriveAndSyncRoommates([], currentUser, cloudRoommates);
         }
-        if (isSupabaseConfigured) {
-          Promise.resolve(supabase.from('messages').delete().in('id', ['msg_1', 'msg_2'])).catch(() => { });
-        }
       } catch (err) {
         console.warn('Supabase cloud data sync note:', err);
       }
     };
 
     loadCloudData();
-  }, [currentUser, deriveAndSyncRoommates]);
+  }, [currentUser, deriveAndSyncRoommates, isAuthenticated]);
 
-  // Supabase Realtime synchronization for messages & roommates
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !isAuthenticated) return;
+
+    const refreshDirectory = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('public_profiles')
+          .select('user_id, profile, updated_at');
+        if (error) throw error;
+
+        const discoverableProfiles = (data || [])
+          .map((row: unknown) => publicProfileFromRow(row))
+          .filter((profile): profile is UserProfile => Boolean(profile))
+          .filter((profile) => profile.id !== currentUser.id);
+        setCandidates(discoverableProfiles);
+      } catch (error) {
+        console.error('Could not refresh discoverable profiles:', error);
+      }
+    };
+
+    const channel = supabase
+      .channel(`roomsync_public_profiles_${currentUser.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'public_profiles' },
+        () => {
+          void refreshDirectory();
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error(`Public profile realtime subscription failed: ${status}`);
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [currentUser.id, isAuthenticated]);
+
+  // Supabase Realtime synchronization for messages
+  useEffect(() => {
+    if (!isSupabaseConfigured || !isAuthenticated) return;
 
     const channel = supabase
       .channel('roomsync_messages_live')
@@ -689,7 +526,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 const updated = existingIndex === -1
                   ? [...prev, rowData]
                   : prev.map((message, index) => index === existingIndex ? rowData : message);
-                localStorage.setItem('roomsync_messages', JSON.stringify(updated));
                 deriveAndSyncRoommates(updated, currentUser);
                 return updated;
               });
@@ -699,18 +535,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             if (delId) {
               setMessages((prev) => {
                 const updated = prev.filter((m) => m.id !== delId);
-                localStorage.setItem('roomsync_messages', JSON.stringify(updated));
                 return updated;
               });
             }
           }
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'roommates' },
-        () => {
-          syncLatestMessages();
         }
       )
       .subscribe();
@@ -718,32 +546,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [currentUser, deriveAndSyncRoommates]);
+  }, [currentUser, deriveAndSyncRoommates, isAuthenticated]);
 
-  // Cross-tab storage listener to sync messages in real time between tabs on same device
+  // Realtime is optional in Supabase projects, so refresh when the app returns to the foreground.
   useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'roomsync_messages' && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) {
-            const clean = parsed.filter((m: any) => m && m.id !== 'msg_1' && m.id !== 'msg_2');
-            setMessages(clean);
-          }
-        } catch (_) { }
-      }
-    };
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
-
-  // Realtime is optional in Supabase projects, so keep a small polling fallback
-  // to deliver messages even when the messages table is not in the realtime publication.
-  useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !isAuthenticated) return;
 
     const refreshMessages = () => syncLatestMessages();
-    const interval = window.setInterval(refreshMessages, 3000);
+    const interval = window.setInterval(refreshMessages, 30000);
     window.addEventListener('focus', refreshMessages);
     document.addEventListener('visibilitychange', refreshMessages);
 
@@ -752,123 +562,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       window.removeEventListener('focus', refreshMessages);
       document.removeEventListener('visibilitychange', refreshMessages);
     };
-  }, []);
+  }, [isAuthenticated, currentUser.id]);
 
-  // Save registered accounts locally for fast cache
-  useEffect(() => {
-    localStorage.setItem('roomsync_registered_accounts', JSON.stringify(registeredAccounts));
-  }, [registeredAccounts]);
-
-  // Keep active authenticated user synced in registry & local storage
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    if (!currentUser || !currentUser.id) return;
-
-    localStorage.setItem('roomsync_current_user', JSON.stringify(currentUser));
-    localStorage.setItem('roomsync_current_user_id', currentUser.id);
-
-    setRegisteredAccounts((prev) =>
-      prev.map((acc) =>
-        acc.id === currentUser.id || acc.email.toLowerCase() === currentUser.email.toLowerCase()
-          ? { ...acc, profile: currentUser }
-          : acc
-      )
-    );
-  }, [currentUser, isAuthenticated]);
-
-  useEffect(() => {
-    localStorage.setItem('roomsync_listings', JSON.stringify(listings));
-  }, [listings]);
-
-  useEffect(() => {
-    localStorage.setItem('roomsync_pacts', JSON.stringify(pacts));
-  }, [pacts]);
-
-  useEffect(() => {
-    localStorage.setItem('roomsync_expenses', JSON.stringify(expenses));
-  }, [expenses]);
-
-  useEffect(() => {
-    localStorage.setItem('roomsync_reviews', JSON.stringify(reviews));
-  }, [reviews]);
-
-  useEffect(() => {
-    // Removed global messages sync to localStorage to avoid performance bottlenecks.
-    // Sync is now handled within setMessages functional updates.
-  }, []);
-
-  const syncLatestMessages = () => {
+  const syncLatestMessages = async () => {
+    if (!isSupabaseConfigured || !isAuthenticated) return;
     try {
-      const saved = localStorage.getItem('roomsync_messages');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const clean = parsed.filter((m: any) => m && m.id !== 'msg_1' && m.id !== 'msg_2');
-          setMessages((prev) => {
-            const map = new Map<string, ChatMessage>();
-            prev.forEach((m) => map.set(m.id, m));
-            clean.forEach((m) => map.set(m.id, m));
-            return Array.from(map.values());
-          });
-        }
-      }
-      if (isSupabaseConfigured) {
-        Promise.resolve(supabase.from('profiles').select('*'))
-          .then(({ data }) => {
-            if (!data || data.length === 0) return;
-            const cloudAccounts = data
-              .map((row: any): UserAccount | null => {
-                if (!row?.profile || !row.id) return null;
-                const profile = { ...row.profile, id: row.id } as UserProfile;
-                return {
-                  id: row.id,
-                  email: row.email || profile.email,
-                  profile,
-                  createdAt: profile.createdAt || row.updated_at || new Date().toISOString(),
-                };
-              })
-              .filter((account): account is UserAccount => Boolean(account));
+      const messagesResult = await supabase.from('messages').select('data');
+      if (messagesResult.error) throw messagesResult.error;
 
-            setRegisteredAccounts((prev) => {
-              const accounts = new Map(prev.map((account) => [account.id, account]));
-              cloudAccounts.forEach((account) => {
-                accounts.set(account.id, { ...accounts.get(account.id), ...account });
-              });
-              const merged = Array.from(accounts.values());
-              localStorage.setItem('roomsync_registered_accounts', JSON.stringify(merged));
-              return merged;
-            });
-          })
-          .catch(() => { });
-
-        Promise.resolve(supabase.from('messages').select('data'))
-          .then(({ data }) => {
-            if (data && data.length > 0) {
-              const cloud = data
-                .map((r: any) => r.data as ChatMessage)
-                .filter((m: any) => m && m.id !== 'msg_1' && m.id !== 'msg_2');
-              setMessages((prev) => {
-                const map = new Map<string, ChatMessage>();
-                prev.forEach((m) => map.set(m.id, m));
-                cloud.forEach((m) => map.set(m.id, m));
-                const res = Array.from(map.values());
-                localStorage.setItem('roomsync_messages', JSON.stringify(res));
-                deriveAndSyncRoommates(res, currentUser);
-                return res;
-              });
-            }
-          })
-          .catch(() => { });
-
-        Promise.resolve(supabase.from('roommates').select('*'))
-          .then(({ data }) => {
-            if (data && data.length > 0) {
-              deriveAndSyncRoommates(messages, currentUser, data);
-            }
-          })
-          .catch(() => { });
-      }
-    } catch (_) { }
+      const cloudMessages = (messagesResult.data || [])
+        .map((row) => row.data as ChatMessage)
+        .filter((message) => message?.id && message.id !== 'msg_1' && message.id !== 'msg_2');
+      setMessages(cloudMessages);
+      deriveAndSyncRoommates(cloudMessages, currentUser);
+    } catch (error) {
+      console.error('Unable to refresh authorized messages:', error);
+    }
   };
 
   // Synchronize finalized roommates whenever currentUser or messages change
@@ -878,8 +587,94 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, [currentUser, messages, deriveAndSyncRoommates]);
 
-  // Real Database & Authorization implementations
   const login = async (
+    email: string,
+    password?: string
+  ): Promise<{ success: boolean; message?: string; user?: UserProfile }> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password?.trim() || '';
+    if (!isSupabaseConfigured) {
+      return { success: false, message: 'Account access is temporarily unavailable. Please try again later.' };
+    }
+    if (!cleanEmail || !cleanPassword) {
+      return { success: false, message: 'Enter your email address and password.' };
+    }
+
+    try {
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPassword,
+      });
+      if (authError || !authData.user) {
+        return {
+          success: false,
+          message: authError?.message.toLowerCase().includes('email not confirmed')
+            ? 'Confirm your email address before signing in.'
+            : 'Email or password is incorrect.',
+        };
+      }
+
+      const { data: profileRow, error: profileError } = await supabase
+        .from('profiles')
+        .select('profile, is_discoverable')
+        .eq('id', authData.user.id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+
+      const profile = profileRow?.profile
+        ? {
+            ...(profileRow.profile as UserProfile),
+            id: authData.user.id,
+            email: cleanEmail,
+            isStudentVerified: false,
+            isProfessionalVerified: false,
+          }
+        : {
+            ...(authData.user.user_metadata?.profile as Partial<UserProfile> | undefined),
+            id: authData.user.id,
+            email: cleanEmail,
+            fullName: authData.user.user_metadata?.full_name || cleanEmail.split('@')[0],
+            userType: 'other' as const,
+            gender: 'prefer_not_to_say' as const,
+            isStudentVerified: false,
+            isProfessionalVerified: false,
+            profileCompletion: 80,
+            budgetMin: 8000,
+            budgetMax: 20000,
+            sleepSchedule: 'early_bird' as const,
+            cleanliness: 'moderate' as const,
+            socialHabits: 'ambivert' as const,
+            foodPreference: 'pure_veg' as const,
+            studyHabits: 'ambient_music' as const,
+            preferredLocalities: ['Sector 23'],
+            bio: '',
+            avatarUrl: '',
+            upiId: '',
+            createdAt: new Date().toISOString(),
+          };
+
+      if (!profileRow) {
+        const { error: saveError } = await supabase.from('profiles').upsert({
+          id: authData.user.id,
+          email: cleanEmail,
+          full_name: profile.fullName,
+          profile,
+        });
+        if (saveError) throw saveError;
+      }
+
+      setCurrentUser(profile as UserProfile);
+      setIsProfileDiscoverable(Boolean(profileRow?.is_discoverable));
+      setIsAuthenticated(true);
+      showToast(`Welcome back, ${profile.fullName}!`);
+      return { success: true, user: profile as UserProfile };
+    } catch (error) {
+      console.error('Unable to complete sign-in:', error);
+      return { success: false, message: 'Sign-in could not be completed. Please try again.' };
+    }
+  };
+
+  const legacyLogin = async (
     email: string,
     password?: string
   ): Promise<{ success: boolean; message?: string; user?: UserProfile }> => {
@@ -896,13 +691,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
 
     if (localAcc) {
-      if (cleanPassword && localAcc.password && localAcc.password !== cleanPassword) {
-        return {
-          success: false,
-          message: 'Incorrect password for this account. Please verify and try again.',
-        };
-      }
-
       let authenticatedUserId = localAcc.id;
       if (isSupabaseConfigured) {
         if (!cleanPassword) {
@@ -951,9 +739,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       setCurrentUser(latestProfile);
       setIsAuthenticated(true);
-      localStorage.setItem('roomsync_auth', 'true');
-      localStorage.setItem('roomsync_current_user_id', authenticatedUserId);
-      localStorage.setItem('roomsync_current_user', JSON.stringify(latestProfile));
       syncLatestMessages();
 
       showToast(`Welcome back, ${latestProfile.fullName}!`);
@@ -1006,71 +791,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             console.warn('Could not load user from Supabase profiles table:', dbErr);
           }
 
-          if (!profileToLoad) {
-            try {
-              const { data: emailRow } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('email', cleanEmail)
-                .maybeSingle();
-
-              if (emailRow?.profile) {
-                profileToLoad = emailRow.profile as UserProfile;
-              }
-            } catch (_) { }
-          }
-
           if (!profileToLoad && authData.user.user_metadata?.profile) {
             profileToLoad = {
               ...(authData.user.user_metadata.profile as UserProfile),
               id: uid,
               email: cleanEmail,
+              isStudentVerified: false,
+              isProfessionalVerified: false,
             };
           }
 
-          // If user authenticated in Supabase but profile row was missing, construct and save
           if (!profileToLoad) {
-            profileToLoad = {
-              id: uid,
-              fullName: authData.user.user_metadata?.full_name || cleanEmail.split('@')[0],
-              email: cleanEmail,
-              userType: 'professional',
-              gender: 'prefer_not_to_say',
-              isStudentVerified: false,
-              budgetMin: 8000,
-              budgetMax: 20000,
-              sleepSchedule: 'early_bird',
-              cleanliness: 'moderate',
-              socialHabits: 'ambivert',
-              foodPreference: 'pure_veg',
-              studyHabits: 'ambient_music',
-              preferredLocalities: ['Sector 23', 'DLF Phase 3'],
-              bio: `Hi, I am ${authData.user.user_metadata?.full_name || cleanEmail.split('@')[0]}!`,
-              avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&h=400&q=80',
-              upiId: `${cleanEmail.split('@')[0]}@upi`,
-              phone: '+91 98765 43210',
-              profileCompletion: 80,
-              createdAt: new Date().toISOString(),
-            };
-
-            try {
-              await supabase.from('profiles').upsert({
-                id: uid,
-                email: cleanEmail,
-                full_name: profileToLoad.fullName,
-                profile: profileToLoad,
-                updated_at: new Date().toISOString(),
-              });
-            } catch (syncErr) {
-              console.warn('Auto backfill profile to Supabase failed:', syncErr);
-            }
+            showToast('Your account profile could not be loaded. Contact support before trying again.');
+            return { success: false, message: 'Your account profile could not be loaded.' };
           }
 
           setCurrentUser(profileToLoad);
           setIsAuthenticated(true);
-          localStorage.setItem('roomsync_auth', 'true');
-          localStorage.setItem('roomsync_current_user_id', profileToLoad.id);
-          localStorage.setItem('roomsync_current_user', JSON.stringify(profileToLoad));
 
           // Save to registeredAccounts
           setRegisteredAccounts((prev) => {
@@ -1079,14 +816,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               {
                 id: profileToLoad!.id,
                 email: cleanEmail,
-                password: cleanPassword,
                 profile: profileToLoad!,
                 createdAt: profileToLoad!.createdAt || new Date().toISOString(),
                 lastLoginAt: new Date().toISOString(),
               },
               ...filtered,
             ];
-            localStorage.setItem('roomsync_registered_accounts', JSON.stringify(updated));
             return updated;
           });
           syncLatestMessages();
@@ -1110,9 +845,84 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     email: string;
     password?: string;
     profileUpdates: Partial<UserProfile>;
+  }): Promise<{ success: boolean; message?: string; user?: UserProfile; requiresEmailConfirmation?: boolean }> => {
+    const cleanEmail = accountData.email.trim().toLowerCase();
+    const cleanPassword = accountData.password?.trim() || '';
+    if (!isSupabaseConfigured) {
+      return { success: false, message: 'Account creation is temporarily unavailable. Please try again later.' };
+    }
+    if (!cleanEmail || !cleanPassword || cleanPassword.length < 8) {
+      return { success: false, message: 'Enter a valid email address and a password with at least 8 characters.' };
+    }
+
+    const profile: UserProfile = {
+      ...accountData.profileUpdates,
+      id: '',
+      fullName: accountData.fullName.trim(),
+      email: cleanEmail,
+      gender: accountData.profileUpdates.gender || 'prefer_not_to_say',
+      isStudentVerified: false,
+      isProfessionalVerified: false,
+      profileCompletion: 80,
+      budgetMin: accountData.profileUpdates.budgetMin || 8000,
+      budgetMax: accountData.profileUpdates.budgetMax || 20000,
+      sleepSchedule: accountData.profileUpdates.sleepSchedule || 'early_bird',
+      cleanliness: accountData.profileUpdates.cleanliness || 'moderate',
+      socialHabits: accountData.profileUpdates.socialHabits || 'ambivert',
+      foodPreference: accountData.profileUpdates.foodPreference || 'pure_veg',
+      studyHabits: accountData.profileUpdates.studyHabits || 'ambient_music',
+      preferredLocalities: accountData.profileUpdates.preferredLocalities || ['Sector 23'],
+      bio: accountData.profileUpdates.bio || '',
+      avatarUrl: accountData.profileUpdates.avatarUrl || '',
+      upiId: accountData.profileUpdates.upiId || '',
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: cleanPassword,
+        options: { data: { full_name: profile.fullName, profile } },
+      });
+      if (error || !data.user) {
+        return { success: false, message: error?.message || 'Account creation failed.' };
+      }
+      if (!data.session) {
+        return {
+          success: true,
+          message: 'Check your email to confirm your account, then sign in.',
+          requiresEmailConfirmation: true,
+        };
+      }
+
+      profile.id = data.user.id;
+      const { error: saveError } = await supabase.from('profiles').upsert({
+        id: profile.id,
+        email: cleanEmail,
+        full_name: profile.fullName,
+        profile,
+      });
+      if (saveError) throw saveError;
+
+      setCurrentUser(profile);
+      setIsProfileDiscoverable(false);
+      setIsAuthenticated(true);
+      showToast('Account created successfully.');
+      return { success: true, user: profile };
+    } catch (error) {
+      console.error('Unable to complete account creation:', error);
+      return { success: false, message: 'Account creation could not be completed. Please try again.' };
+    }
+  };
+
+  const legacyRegister = async (accountData: {
+    fullName: string;
+    email: string;
+    password?: string;
+    profileUpdates: Partial<UserProfile>;
   }): Promise<{ success: boolean; message?: string; user?: UserProfile }> => {
     const cleanEmail = accountData.email.trim().toLowerCase();
-    const cleanPassword = accountData.password?.trim() || 'password123';
+    const cleanPassword = accountData.password?.trim() || '';
     let uid: string = crypto.randomUUID();
 
     // Verify account does not already exist locally
@@ -1230,7 +1040,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newAccount: UserAccount = {
       id: uid,
       email: cleanEmail,
-      password: cleanPassword,
       profile: newProfile,
       createdAt: new Date().toISOString(),
       lastLoginAt: new Date().toISOString(),
@@ -1240,27 +1049,43 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setRegisteredAccounts((prev) => {
       const filtered = prev.filter((a) => a.email.toLowerCase() !== cleanEmail);
       const updated = [newAccount, ...filtered];
-      localStorage.setItem('roomsync_registered_accounts', JSON.stringify(updated));
       return updated;
     });
 
     setCurrentUser(newProfile);
+    setIsProfileDiscoverable(false);
     setIsAuthenticated(true);
-    localStorage.setItem('roomsync_auth', 'true');
-    localStorage.setItem('roomsync_current_user_id', uid);
-    localStorage.setItem('roomsync_current_user', JSON.stringify(newProfile));
-
-    // Add newly registered user to candidates so they appear for other flatmates
-    setCandidates((prev) => {
-      if (prev.some((c) => c.id === newProfile.id)) return prev;
-      return [newProfile, ...prev];
-    });
+    setCandidates([]);
     setActiveChatRecipient(null);
 
     return { success: true, user: newProfile };
   };
 
   const logout = async () => {
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Sign-out failed:', error);
+        showToast('Could not sign out. Please try again.');
+        return;
+      }
+    }
+    setIsAuthenticated(false);
+    setIsProfileDiscoverable(false);
+    setCurrentUser({ ...CURRENT_USER, isStudentVerified: false, isProfessionalVerified: false });
+    setRegisteredAccounts([]);
+    setMessages([]);
+    setFinalizedRoommates([]);
+    setCandidates([]);
+    setListings([]);
+    setPacts([]);
+    setExpenses([]);
+    setReviews([]);
+    setActiveChatRecipient(null);
+    showToast('Logged out successfully');
+  };
+
+  const legacyLogout = async () => {
     if (isSupabaseConfigured) {
       try {
         await supabase.auth.signOut();
@@ -1269,10 +1094,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     }
     setIsAuthenticated(false);
-    localStorage.setItem('roomsync_auth', 'false');
+    setIsProfileDiscoverable(false);
     localStorage.removeItem('roomsync_current_user_id');
     localStorage.removeItem('roomsync_current_user');
-    setCurrentUser(INITIAL_REGISTERED_ACCOUNTS[0].profile);
+    setCurrentUser(CURRENT_USER);
     setActiveChatRecipient(null);
     showToast('Logged out successfully');
   };
@@ -1302,7 +1127,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateCurrentUser = async (updates: Partial<UserProfile>) => {
-    const updated = { ...currentUser, ...updates };
+    if (!isAuthenticated || !isSupabaseConfigured || !currentUser.id) {
+      showToast('Sign in before updating your profile.');
+      return;
+    }
+    const updated = {
+      ...currentUser,
+      ...updates,
+      isStudentVerified: false,
+      isProfessionalVerified: false,
+    };
     // Recalculate profile completion
     let filledFields = 0;
     const totalChecks = 10;
@@ -1319,268 +1153,154 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     updated.profileCompletion = Math.min(100, Math.round((filledFields / totalChecks) * 100));
 
+    try {
+      const { error } = await supabase.from('profiles').upsert({
+        id: updated.id,
+        email: updated.email,
+        full_name: updated.fullName,
+        profile: updated,
+        is_discoverable: isProfileDiscoverable,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+    } catch (err) {
+      console.error('Profile update failed:', err);
+      showToast('Profile changes could not be saved. Please try again.');
+      return;
+    }
+
     setCurrentUser(updated);
-    localStorage.setItem('roomsync_current_user', JSON.stringify(updated));
-    if (updated.id) {
-      localStorage.setItem('roomsync_current_user_id', updated.id);
-    }
-
-    // Update in registered accounts registry
-    setRegisteredAccounts((prev) => {
-      const updatedList = prev.map((acc) =>
-        acc.id === updated.id || acc.email.toLowerCase() === updated.email.toLowerCase()
-          ? { ...acc, profile: updated }
-          : acc
-      );
-      localStorage.setItem('roomsync_registered_accounts', JSON.stringify(updatedList));
-      return updatedList;
-    });
-
-    // Save to Supabase database
-    if (isSupabaseConfigured && updated.id) {
-      try {
-        await supabase.from('profiles').upsert({
-          id: updated.id,
-          email: updated.email,
-          full_name: updated.fullName,
-          profile: updated,
-          updated_at: new Date().toISOString(),
-        });
-      } catch (err) {
-        console.warn('Supabase profile update error:', err);
-      }
-    }
-
+    setRegisteredAccounts((prev) => prev.map((account) =>
+      account.id === updated.id ? { ...account, profile: updated } : account
+    ));
     showToast('Profile updated successfully');
   };
 
-  const sendVerificationOtp = async (email: string): Promise<{ success: boolean; otp: string }> => {
-    const isEdu = email.toLowerCase().endsWith('.edu') || email.toLowerCase().includes('.edu');
-    if (!isEdu) {
-      return {
-        success: false,
-        otp: '',
-      };
-    }
-    const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(newOtp);
-    showToast(`Verification code sent to ${email}: ${newOtp}`);
-    return { success: true, otp: newOtp };
-  };
-
-  const verifyCollegeEmail = async (email: string, otp: string): Promise<{ success: boolean; message: string }> => {
-    if (otp !== generatedOtp && otp !== '482910') {
-      return { success: false, message: 'Invalid OTP code. Please re-enter the 6-digit code.' };
+  const setProfileDiscoverable = async (enabled: boolean): Promise<boolean> => {
+    if (!isAuthenticated || !isSupabaseConfigured || !currentUser.id) {
+      showToast('Sign in with a connected account before changing discovery visibility.');
+      return false;
     }
 
-    updateCurrentUser({
-      collegeEmail: email,
-      isStudentVerified: true,
-      college: 'Verified College Student',
-    });
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ is_discoverable: enabled, updated_at: new Date().toISOString() })
+        .eq('id', currentUser.id)
+        .select('is_discoverable')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('The profile was not updated.');
 
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
-
-    showToast('🎓 Verified Student Badge Awarded! .edu Email Verified.');
-    return { success: true, message: 'Student status verified successfully!' };
-  };
-
-  const verifyProfessionalEmail = async (email: string, otp: string): Promise<{ success: boolean; message: string }> => {
-    if (otp !== generatedOtp && otp !== '482910') {
-      return { success: false, message: 'Invalid OTP code. Please re-enter the 6-digit code.' };
+      setIsProfileDiscoverable(Boolean(data.is_discoverable));
+      showToast(enabled
+        ? 'Your profile is now visible to signed-in RoomSync members.'
+        : 'Your profile is private and no longer appears in discovery.');
+      return true;
+    } catch (error) {
+      console.error('Could not update profile discovery visibility:', error);
+      showToast('Discovery setting could not be saved. Check the Supabase schema setup and try again.');
+      return false;
     }
-
-    updateCurrentUser({
-      workEmail: email,
-      isProfessionalVerified: true,
-      userType: 'professional',
-    });
-
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
-
-    showToast('💼 Verified Professional Badge Awarded! Work Email Verified.');
-    return { success: true, message: 'Professional status verified successfully!' };
   };
 
-  const addCandidate = (candidate: UserProfile) => {
-    setCandidates((prev) => [candidate, ...prev]);
-  };
-
-  const addListing = (listing: Listing) => {
+  const addListing = async (listing: Listing): Promise<boolean> => {
+    if (!isAuthenticated || !isSupabaseConfigured || listing.ownerId !== currentUser.id) {
+      showToast('Sign in with a configured account to publish a listing.');
+      return false;
+    }
+    try {
+      const { error } = await supabase.from('listings').insert({
+        id: listing.id,
+        owner_id: currentUser.id,
+        data: listing,
+      });
+      if (error) throw error;
+    } catch (error) {
+      console.error('Listing publish failed:', error);
+      showToast('Listing could not be published. Please try again.');
+      return false;
+    }
     setListings((prev) => [listing, ...prev]);
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('listings').upsert({ id: listing.id, owner_id: listing.ownerId, data: listing })
-      ).catch((err) => console.warn('Supabase listing sync note:', err));
-    }
-    showToast('New housing listing published with Trust Score analysis!');
+    showToast('Listing published. Its owner and property have not been independently verified.');
+    return true;
   };
 
-  const deleteListing = (listingId: string) => {
+  const deleteListing = async (listingId: string): Promise<boolean> => {
     const listing = listings.find((item) => item.id === listingId);
-    if (!listing || listing.ownerId !== currentUser.id) {
+    if (!isAuthenticated || !isSupabaseConfigured || !listing || listing.ownerId !== currentUser.id) {
       showToast('You can only remove listings you posted.');
-      return;
+      return false;
     }
 
-    setListings((prev) => {
-      const updated = prev.filter((l) => l.id !== listingId);
-      localStorage.setItem('roomsync_listings', JSON.stringify(updated));
-      return updated;
-    });
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('listings').delete().eq('id', listingId).eq('owner_id', currentUser.id)
-      ).catch((err) => console.warn('Supabase listing delete note:', err));
+    try {
+      const { data, error } = await supabase
+        .from('listings')
+        .delete()
+        .eq('id', listingId)
+        .eq('owner_id', currentUser.id)
+        .select('id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('No owned listing row was deleted.');
+    } catch (error) {
+      console.error('Listing removal failed:', error);
+      showToast('Listing could not be removed. Please try again.');
+      return false;
     }
+    setListings((prev) => prev.filter((item) => item.id !== listingId));
     showToast('Listing removed successfully.');
+    return true;
   };
 
-  const addPact = (pact: RoommatePact) => {
-    setPacts((prev) => [pact, ...prev]);
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('pacts').upsert({ id: pact.id, data: pact })
-      ).catch((err) => console.warn('Supabase pact sync note:', err));
-    }
-    confetti({
-      particleCount: 90,
-      spread: 80,
-      origin: { y: 0.6 },
-    });
-    showToast('Roommate Pact successfully generated & digitally hashed!');
+  const addPact = async (_pact: RoommatePact): Promise<boolean> => {
+    showToast('Shared pacts are paused until participant-level access controls are deployed.');
+    return false;
   };
 
   const signPact = async (pactId: string, signerName: string, signatureText: string) => {
-    const pact = pacts.find((item) => item.id === pactId);
-    if (!pact) {
-      showToast('This pact could not be found. Refresh and try again.');
-      return;
-    }
-
-    const signer = pact.flatmates.find(
-      (flatmate) => flatmate.name.toLowerCase() === signerName.toLowerCase()
-    );
-    if (!signer || signer.signed) {
-      showToast('This account does not have a pending signature on this pact.');
-      return;
-    }
-
-    const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST';
-    const updatedFlatmates = pact.flatmates.map((flatmate) =>
-      flatmate === signer
-        ? { ...flatmate, signed: true, signedAt: now, signatureText }
-        : flatmate
-    );
-    const unsignedPact: RoommatePact = {
-      ...pact,
-      flatmates: updatedFlatmates,
-      status: updatedFlatmates.every((flatmate) => flatmate.signed) ? 'fully_signed' : 'partially_signed',
-    };
-    const documentText = buildPactDocumentText(unsignedPact);
-    const sha256Hash = await computeSHA256(documentText);
-    const updatedPact = { ...unsignedPact, documentText, sha256Hash };
-
-    setPacts((prev) => prev.map((item) => (item.id === pactId ? updatedPact : item)));
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('pacts').upsert({ id: pactId, data: updatedPact })
-      ).catch((err) => console.warn('Supabase pact sign sync note:', err));
-    }
-    confetti({
-      particleCount: 60,
-      spread: 60,
-    });
-    showToast(`Signature recorded for ${signerName}. Pact text and SHA-256 hash updated.`);
+    void pactId;
+    void signerName;
+    void signatureText;
+    showToast('Pact signing is paused until server-side participant verification is deployed.');
   };
 
   const deletePact = (id: string) => {
-    setPacts((prev) => {
-      const updated = prev.filter((p) => p.id !== id);
-      localStorage.setItem('roomsync_pacts', JSON.stringify(updated));
-      return updated;
-    });
-    if (isSupabaseConfigured) {
-      Promise.resolve(supabase.from('pacts').delete().eq('id', id)).catch(() => { });
-    }
-    showToast('Roommate pact removed.');
+    void id;
+    showToast('Shared pacts are paused until participant-level access controls are deployed.');
   };
 
   const addExpense = (expense: Expense) => {
-    setExpenses((prev) => [expense, ...prev]);
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('expenses').upsert({ id: expense.id, data: expense })
-      ).catch((err) => console.warn('Supabase expense sync note:', err));
-    }
-    showToast(`Expense of ₹${expense.amount.toLocaleString('en-IN')} recorded.`);
+    void expense;
+    showToast('Shared expenses are paused until household membership permissions are deployed.');
   };
 
   const deleteExpense = (id: string) => {
-    setExpenses((prev) => {
-      const updated = prev.filter((e) => e.id !== id);
-      localStorage.setItem('roomsync_expenses', JSON.stringify(updated));
-      return updated;
-    });
-    if (isSupabaseConfigured) {
-      Promise.resolve(supabase.from('expenses').delete().eq('id', id)).catch(() => { });
-    }
-    showToast('Expense removed.');
+    void id;
+    showToast('Shared expenses are paused until household membership permissions are deployed.');
   };
 
   const clearExpensesByIds = (expenseIds: string[]) => {
     if (expenseIds.length === 0) return;
 
-    const idsToRemove = new Set(expenseIds);
-    setExpenses((prev) => {
-      const updated = prev.filter((expense) => !idsToRemove.has(expense.id));
-      localStorage.setItem('roomsync_expenses', JSON.stringify(updated));
-      return updated;
-    });
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('expenses').delete().in('id', expenseIds)
-      ).catch((err) => console.warn('Supabase expense clear note:', err));
-    }
-    showToast('This household’s shared expenses were cleared.');
+    showToast('Shared expenses are paused until household membership permissions are deployed.');
   };
 
   const toggleSettleExpense = (id: string) => {
-    setExpenses((prev) =>
-      prev.map((e) => {
-        if (e.id !== id) return e;
-        const updated = { ...e, settled: !e.settled };
-        if (isSupabaseConfigured) {
-          Promise.resolve(
-            supabase.from('expenses').upsert({ id, data: updated })
-          ).catch((err) => console.warn('Supabase expense settle note:', err));
-        }
-        return updated;
-      })
-    );
-    showToast('Expense status updated');
+    void id;
+    showToast('Shared expenses are paused until household membership permissions are deployed.');
   };
 
   const addReview = (review: Review) => {
-    setReviews((prev) => [review, ...prev]);
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('reviews').upsert({ id: review.id, data: review })
-      ).catch((err) => console.warn('Supabase review sync note:', err));
-    }
-    showToast('Housing review shared with the student community!');
+    void review;
+    showToast('Reviews are paused until author verification and moderation controls are deployed.');
   };
 
-  const sendMessage = async (recipientId: string, recipientName: string, text: string) => {
-    if (!text.trim()) return;
+  const sendMessage = async (recipientId: string, recipientName: string, text: string): Promise<boolean> => {
+    if (!isAuthenticated || !isSupabaseConfigured || !recipientId || recipientId === currentUser.id || !text.trim()) {
+      showToast('Sign in and select a valid conversation before sending a message.');
+      return false;
+    }
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const convId = [currentUser.id, recipientId].sort().join('_');
     const newMsg: ChatMessage = {
@@ -1595,21 +1315,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       isSelf: true,
     };
 
-    setMessages((prev) => {
-      const updated = [...prev, newMsg];
-      localStorage.setItem('roomsync_messages', JSON.stringify(updated));
-      return updated;
-    });
-
-    if (isSupabaseConfigured) {
-      try {
-        const { error } = await supabase.from('messages').upsert({ id: newMsg.id, data: newMsg });
-        if (error) throw error;
-      } catch (err) {
-        console.warn('Supabase message sync failed:', err);
-        showToast('Message saved locally, but cloud sync failed.');
-      }
+    try {
+      const { error } = await supabase.from('messages').insert({ id: newMsg.id, data: newMsg });
+      if (error) throw error;
+    } catch (err) {
+      console.error('Message send failed:', err);
+      showToast('Message could not be sent. Please try again.');
+      return false;
     }
+    setMessages((prev) => [...prev, newMsg]);
+    return true;
   };
 
   const openChatWith = (user: { id: string; name: string; avatarUrl?: string }) => {
@@ -1630,7 +1345,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const hasFinalizedRoommates = finalizedRoommates.length > 0;
 
   const sendRoommateRequest = async (recipientId: string, recipientName: string) => {
-    if (!recipientId || recipientId === currentUser.id) return;
+    if (!isAuthenticated || !isSupabaseConfigured || !recipientId || recipientId === currentUser.id) {
+      showToast('Sign in to send a roommate request.');
+      return;
+    }
 
     if (finalizedRoommates.some((r) => r.id === recipientId)) {
       showToast(`You and ${recipientName} are already confirmed flatmates!`);
@@ -1647,8 +1365,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
 
     if (incomingPending) {
-      showToast(`${recipientName} already sent you a request! Confirming roommates...`);
-      await respondRoommateRequest(incomingPending.id, 'accepted');
+      showToast(`${recipientName} already sent you a request. Respond to it in Messages.`);
       return;
     }
 
@@ -1676,7 +1393,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       recipientId,
       recipientName,
       recipientAvatar: currentUser.avatarUrl,
-      text: `Roommate Co-Living Request: Let's finalize becoming roommates and start living together!`,
+      text: 'Would you like to confirm plans to become roommates?',
       timestamp: now,
       isSelf: true,
       messageType: 'roommate_request',
@@ -1684,20 +1401,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       requestId: `req_${Date.now()}`,
     };
 
-    setMessages((prev) => {
-      const updated = [...prev, reqMsg];
-      localStorage.setItem('roomsync_messages', JSON.stringify(updated));
-      return updated;
-    });
-
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('messages').upsert({ id: reqMsg.id, data: reqMsg });
-      } catch (err) {
-        console.warn('Supabase request sync failed:', err);
-      }
+    try {
+      const { error } = await supabase.from('messages').insert({ id: reqMsg.id, data: reqMsg });
+      if (error) throw error;
+    } catch (err) {
+      console.error('Roommate request send failed:', err);
+      showToast('Roommate request could not be sent. Please try again.');
+      return;
     }
 
+    setMessages((prev) => [...prev, reqMsg]);
     showToast(`Roommate request sent to ${recipientName}!`);
   };
 
@@ -1708,74 +1421,39 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const currentList = [...messages];
     const found = currentList.find((m) => m.id === messageId);
-    if (found) {
-      partnerId = found.senderId === currentUser.id ? found.recipientId : found.senderId;
-      partnerName = found.senderId === currentUser.id ? (found.recipientName || 'Roommate') : found.senderName;
+    if (
+      !isAuthenticated ||
+      !found ||
+      found.messageType !== 'roommate_request' ||
+      found.requestStatus !== 'pending' ||
+      found.senderId === currentUser.id ||
+      found.recipientId !== currentUser.id
+    ) {
+      showToast('Only the recipient can respond to a pending roommate request.');
+      return;
     }
 
-    setMessages((prev) => {
-      const updated = prev.map((m) => {
-        if (m.id === messageId) {
-          targetMsg = { ...m, requestStatus: status };
-          return targetMsg;
-        }
-        // If accepting, also mark any other pending requests between these two users as accepted
-        if (
-          status === 'accepted' &&
-          partnerId &&
-          m.messageType === 'roommate_request' &&
-          m.requestStatus === 'pending' &&
-          ((m.senderId === currentUser.id && m.recipientId === partnerId) ||
-            (m.senderId === partnerId && m.recipientId === currentUser.id))
-        ) {
-          return { ...m, requestStatus: 'accepted' as const };
-        }
-        return m;
-      });
-      localStorage.setItem('roomsync_messages', JSON.stringify(updated));
-      return updated;
-    });
+    partnerId = found.senderId;
+    partnerName = found.senderName;
+    targetMsg = { ...found, requestStatus: status };
 
-    if (isSupabaseConfigured) {
-      try {
-        if (targetMsg) {
-          await supabase.from('messages').upsert({ id: targetMsg.id, data: targetMsg });
-        }
-        if (status === 'accepted' && partnerId) {
-          // Update any other pending requests between these two users in Supabase
-          const otherPending = currentList.filter(
-            (m) =>
-              m.id !== messageId &&
-              m.messageType === 'roommate_request' &&
-              m.requestStatus === 'pending' &&
-              ((m.senderId === currentUser.id && m.recipientId === partnerId) ||
-                (m.senderId === partnerId && m.recipientId === currentUser.id))
-          );
-          for (const op of otherPending) {
-            const resolved = { ...op, requestStatus: 'accepted' as const };
-            await supabase.from('messages').upsert({ id: resolved.id, data: resolved });
-          }
-
-          // Upsert into Supabase roommates table if present
-          const roommatePairId = [currentUser.id, partnerId].sort().join('_');
-          await supabase.from('roommates').upsert({
-            id: roommatePairId,
-            user1_id: currentUser.id,
-            user2_id: partnerId,
-            status: 'confirmed',
-            data: {
-              user1_id: currentUser.id,
-              user1_name: currentUser.fullName,
-              user2_id: partnerId,
-              user2_name: partnerName,
-              finalizedAt: new Date().toISOString(),
-            },
-          });
-        }
-      } catch (err) {
-        console.warn('Supabase update message failed:', err);
-      }
+    try {
+      const { data, error } = await supabase
+        .from('messages')
+        .update({ data: targetMsg })
+        .eq('id', targetMsg.id)
+        .eq('data->>requestStatus', 'pending')
+        .select('id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('No pending request was updated.');
+    } catch (err) {
+      console.error('Roommate request response failed:', err);
+      showToast('Your response could not be saved. Please try again.');
+      return;
     }
+
+    setMessages((prev) => prev.map((message) => message.id === messageId ? targetMsg! : message));
 
     if (status === 'accepted') {
       const pId = partnerId || (targetMsg ? (targetMsg.senderId === currentUser.id ? targetMsg.recipientId : targetMsg.senderId) : undefined);
@@ -1783,64 +1461,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       if (pId) {
         const cand = candidates.find((c) => c.id === pId);
-        const reg = registeredAccounts.find((a) => a.id === pId || a.profile?.id === pId)?.profile;
-
         const newRoommate: FinalizedRoommate = {
           id: pId,
-          name: cand?.fullName || reg?.fullName || pName,
-          email: cand?.email || reg?.email || `${pId}@college.edu`,
-          phone: cand?.phone || reg?.phone || '+91 98765 43210',
-          upi: cand?.upiId || reg?.upiId || `${(cand?.fullName || pName).toLowerCase().replace(/\s+/g, '.')}@upi`,
-          avatarUrl: cand?.avatarUrl || reg?.avatarUrl,
-          collegeOrCompany: cand?.college || reg?.college || reg?.company || 'Verified Roommate',
+          name: cand?.fullName || pName,
+          email: cand?.email,
+          phone: cand?.phone,
+          upi: cand?.upiId,
+          avatarUrl: cand?.avatarUrl,
+          collegeOrCompany: cand?.college || cand?.company || 'Roommate',
           finalizedAt: new Date().toISOString(),
         };
 
         setFinalizedRoommates((prev) => {
           if (prev.some((r) => r.id === pId)) return prev;
           const updated = [...prev, newRoommate];
-          localStorage.setItem(getFinalizedRoommatesStorageKey(currentUser.id), JSON.stringify(updated));
           return updated;
         });
 
-        // Trigger celebratory confetti
-        try {
-          confetti({
-            particleCount: 90,
-            spread: 75,
-            origin: { y: 0.6 },
-          });
-        } catch { }
-
-        // Send a celebratory confirmation message into the thread
-        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const convId = (targetMsg && targetMsg.conversationId) || getConversationId(currentUser.id, pId);
-        const confirmMsg: ChatMessage = {
-          id: `conf_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-          conversationId: convId,
-          senderId: currentUser.id,
-          senderName: currentUser.fullName,
-          recipientId: pId,
-          recipientName: pName,
-          text: `🎉 Roommates Confirmed! We are now official flatmates living together. Roommate Pact & Bill Splitter are unlocked!`,
-          timestamp: now,
-          isSelf: true,
-          messageType: 'text',
-        };
-
-        setMessages((prev) => {
-          const updated = [...prev, confirmMsg];
-          localStorage.setItem('roomsync_messages', JSON.stringify(updated));
-          return updated;
-        });
-
-        if (isSupabaseConfigured) {
-          try {
-            await supabase.from('messages').upsert({ id: confirmMsg.id, data: confirmMsg });
-          } catch { }
-        }
-
-        showToast(`🎉 Roommates confirmed with ${pName}! Roommate Pact and Bill Splitter unlocked.`);
+        showToast(`Roommate request accepted with ${pName}. Shared pacts and expenses remain unavailable.`);
       }
     } else if (status === 'declined') {
       showToast('Roommate request declined.');
@@ -1848,38 +1486,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const removeFinalizedRoommate = (roommateId: string) => {
-    setFinalizedRoommates((prev) => {
-      const updated = prev.filter((r) => r.id !== roommateId);
-      localStorage.setItem(getFinalizedRoommatesStorageKey(currentUser.id), JSON.stringify(updated));
-      return updated;
-    });
-
-    if (isSupabaseConfigured) {
-      const pairId = [currentUser.id, roommateId].sort().join('_');
-      Promise.resolve(supabase.from('roommates').delete().eq('id', pairId)).catch(() => {});
-    }
-
-    setMessages((prev) => {
-      const updated = prev.map((m) => {
-        if (
-          m.messageType === 'roommate_request' &&
-          m.requestStatus === 'accepted' &&
-          ((m.senderId === currentUser.id && m.recipientId === roommateId) ||
-            (m.senderId === roommateId && m.recipientId === currentUser.id))
-        ) {
-          const declined = { ...m, requestStatus: 'declined' as const };
-          if (isSupabaseConfigured) {
-            Promise.resolve(supabase.from('messages').upsert({ id: declined.id, data: declined })).catch(() => {});
-          }
-          return declined;
-        }
-        return m;
-      });
-      localStorage.setItem('roomsync_messages', JSON.stringify(updated));
-      return updated;
-    });
-
-    showToast('Roommate co-living status removed.');
+    void roommateId;
+    showToast('Roommate confirmations cannot be removed from this screen.');
   };
 
   const startVisitAlert = (
@@ -1928,16 +1536,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         listingSearchQuery,
         setListingSearchQuery,
         updateCurrentUser,
-        verifyCollegeEmail,
-        verifyProfessionalEmail,
-        sendVerificationOtp,
-        generatedOtp,
+        isProfileDiscoverable,
+        setProfileDiscoverable,
         registeredAccounts,
         login,
         register,
         logout,
         candidates,
-        addCandidate,
         listings,
         addListing,
         deleteListing,
@@ -1977,7 +1582,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         triggerEmergencyAlert,
         toastMessage,
         showToast,
-        setIsAuthenticated,
         onboardingStep,
         setOnboardingStep,
       }}

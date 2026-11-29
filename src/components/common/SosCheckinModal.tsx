@@ -13,7 +13,7 @@ export const SosCheckinModal: React.FC<SosCheckinModalProps> = ({
   onClose,
   defaultDestination = '',
 }) => {
-  const { activeVisitAlert, startVisitAlert, cancelVisitAlert, triggerEmergencyAlert } = useApp();
+  const { activeVisitAlert, startVisitAlert, cancelVisitAlert } = useApp();
 
   const [destination, setDestination] = useState(defaultDestination);
   const [durationMinutes, setDurationMinutes] = useState(45);
@@ -47,7 +47,7 @@ export const SosCheckinModal: React.FC<SosCheckinModalProps> = ({
                 SOS Safety Visit Check-in
               </h3>
               <p className="text-xs text-[#6a6a6a]">
-                Automated safety countdown for flat viewings in NCR
+                Local check-in reminder for a property visit
               </p>
             </div>
           </div>
@@ -127,14 +127,6 @@ export const SosCheckinModal: React.FC<SosCheckinModalProps> = ({
                   I'm Safe — End Visit
                 </button>
 
-                {activeVisitAlert.status !== 'alert_triggered' && (
-                  <button
-                    onClick={triggerEmergencyAlert}
-                    className="w-full py-2 px-4 text-xs text-[#f43f5e] hover:bg-[#f43f5e]/10 rounded-xl transition-colors font-medium cursor-pointer"
-                  >
-                    Test alert state (no contact sent)
-                  </button>
-                )}
               </div>
             </div>
           ) : (
@@ -213,7 +205,7 @@ export const SosCheckinModal: React.FC<SosCheckinModalProps> = ({
               <div className="p-3 bg-[#ecfdf5] border border-[#a7f3d0] rounded-xl text-xs text-[#065f46] flex items-start gap-2">
                 <Clock className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" />
                 <span>
-                  This timer runs only in the app. If it expires, no one is contacted automatically; use your phone to call your contact or 112.
+                  This timer runs only in the app and is lost if the app closes or reloads. If it expires, no one is contacted automatically; use your phone to call your contact or 112.
                 </span>
               </div>
 
@@ -222,7 +214,7 @@ export const SosCheckinModal: React.FC<SosCheckinModalProps> = ({
                 className="w-full py-3 px-4 bg-[#222222] hover:bg-black text-white font-semibold rounded-full transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ShieldAlert className="w-4 h-4 text-[#ff385c]" />
-                Start Safe Visit Timer ({durationMinutes}m)
+                Start Local Timer ({durationMinutes}m)
               </button>
             </form>
           )}

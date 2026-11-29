@@ -45,7 +45,6 @@ export interface UserProfile {
 export interface UserAccount {
   id: string;
   email: string;
-  password?: string;
   profile: UserProfile;
   createdAt: string;
   lastLoginAt?: string;
@@ -155,6 +154,7 @@ export interface AgreementAnalysisResult {
 }
 
 export interface PactFlatmate {
+  userId?: string;
   name: string;
   email: string;
   upi: string;

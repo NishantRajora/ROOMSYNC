@@ -175,13 +175,13 @@ export const BillSplitterPage: React.FC = () => {
           <div className="max-w-xl mx-auto space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
               <Clock className="w-3.5 h-3.5 text-amber-600" />
-              <span>Co-Living Prerequisite</span>
+              <span>Feature temporarily paused</span>
             </div>
             <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#222222] tracking-tight">
-              Shared Bill Splitter is Locked
+              Shared Bill Splitter is Unavailable
             </h1>
             <p className="text-sm text-[#6a6a6a] leading-relaxed">
-              The Shared Bill Splitter automatically calculates debt minimization and generates instant scan-to-pay UPI QR codes for <strong>confirmed flatmates living together</strong>. To split expenses, you must first finalize a roommate via <strong>Messages</strong>.
+              Shared expense storage is paused until secure household membership permissions are deployed. Accepting a roommate request does not enable this feature.
             </p>
           </div>
 
@@ -205,9 +205,9 @@ export const BillSplitterPage: React.FC = () => {
 
             <div className="p-4 rounded-2xl bg-[#ecfdf5] border border-[#a7f3d0] space-y-2">
               <span className="font-heading font-bold text-2xl text-[#10b981]/40">03</span>
-              <h4 className="font-heading font-bold text-xs text-[#065f46]">Split Bills with Zero Friction</h4>
+              <h4 className="font-heading font-bold text-xs text-[#065f46]">Shared bill splitting paused</h4>
               <p className="text-[11px] text-[#065f46] leading-relaxed">
-                Log WiFi, electricity, groceries, and settle with zero awkwardness via UPI QR codes!
+                Expense records cannot currently be saved or settled securely.
               </p>
             </div>
           </div>
@@ -219,7 +219,7 @@ export const BillSplitterPage: React.FC = () => {
               className="w-full sm:w-auto px-6 py-3 bg-[#ff385c] hover:bg-[#e00b41] text-white font-bold text-xs rounded-full shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>Go to Messages to Finalize Roommate</span>
+              <span>Open Messages</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -248,7 +248,7 @@ export const BillSplitterPage: React.FC = () => {
               Co-Living Group Active: {finalizedRoommates.map((r) => r.name).join(', ')} & You
             </h4>
             <p className="text-[11px] text-[#065f46]/80">
-              Shared expenses and UPI QR settlements are routed directly among confirmed flatmates.
+              Flatmate confirmation is recorded in chat. Shared expense storage is temporarily unavailable.
             </p>
           </div>
         </div>
@@ -268,12 +268,13 @@ export const BillSplitterPage: React.FC = () => {
             Flatmate Bill Splitter & UPI Settlements
           </h1>
           <p className="text-xs text-[#6a6a6a] mt-1">
-            Track shared bills for you and your confirmed flatmates. Expenses involving other people stay saved but are excluded from this household’s totals.
+            Shared expense tracking and settlement are paused until secure household membership permissions are deployed.
           </p>
         </div>
         <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-semibold rounded-full transition-all shadow-xs cursor-pointer"
+          disabled
+          title="Shared expense storage is temporarily unavailable."
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-300 text-gray-600 text-xs font-semibold rounded-full cursor-not-allowed"
         >
           <PlusCircle className="w-4 h-4 text-[#ff385c]" />
           <span>Add Shared Expense</span>
@@ -406,11 +407,12 @@ export const BillSplitterPage: React.FC = () => {
               No shared expenses recorded yet
             </h4>
             <p className="text-xs text-[#6a6a6a] max-w-sm mx-auto leading-relaxed">
-              Add shared bills like WiFi, electricity, groceries, or housekeeping with your confirmed flatmates.
+              Shared expense tracking will be available after secure household permissions are implemented.
             </p>
             <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#ff385c] hover:bg-[#e00b41] text-white text-xs font-semibold rounded-full shadow-xs transition-all cursor-pointer"
+              disabled
+              title="Shared expense storage is temporarily unavailable."
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-300 text-gray-600 text-xs font-semibold rounded-full cursor-not-allowed"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>Add First Shared Expense</span>

@@ -1,37 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import {
   User,
-  ShieldCheck,
-  CheckCircle,
   Sparkles,
   Download,
   Trash2,
-  Mail,
-  Key,
   CreditCard,
   MapPin,
   Save,
-  Clock,
   Moon,
   Sun,
   Utensils,
   BookOpen,
-  Briefcase,
-  GraduationCap,
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
   const {
     currentUser,
+    isAuthenticated,
+    isProfileDiscoverable,
+    setProfileDiscoverable,
     updateCurrentUser,
-    verifyCollegeEmail,
-    verifyProfessionalEmail,
-    sendVerificationOtp,
-    generatedOtp,
     showToast,
   } = useApp();
+  const [isUpdatingDiscoverability, setIsUpdatingDiscoverability] = useState(false);
 
   // Form State
   const [fullName, setFullName] = useState(currentUser.fullName);
@@ -49,17 +41,6 @@ export const ProfilePage: React.FC = () => {
     currentUser.preferredLocalities || ['Sector 23']
   );
 
-  // Verification State
-  const [verificationType, setVerificationType] = useState<'student' | 'professional'>(
-    currentUser.userType === 'student' || currentUser.isStudentVerified ? 'student' : 'professional'
-  );
-  const [verificationEmailInput, setVerificationEmailInput] = useState(
-    currentUser.collegeEmail || currentUser.workEmail || currentUser.email
-  );
-  const [otpInput, setOtpInput] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-
   // Sync state whenever currentUser changes (crucial for multi-account switching)
   useEffect(() => {
     setFullName(currentUser.fullName);
@@ -74,41 +55,7 @@ export const ProfilePage: React.FC = () => {
     setFoodPreference(currentUser.foodPreference);
     setStudyHabits(currentUser.studyHabits);
     setSelectedLocalities(currentUser.preferredLocalities || ['Sector 23']);
-    setVerificationType(
-      currentUser.userType === 'student' || currentUser.isStudentVerified ? 'student' : 'professional'
-    );
-    setVerificationEmailInput(
-      currentUser.collegeEmail || currentUser.workEmail || currentUser.email
-    );
   }, [currentUser]);
-
-  const handleSendOtp = async () => {
-    if (!verificationEmailInput.includes('@')) {
-      showToast('Please enter a valid email address');
-      return;
-    }
-    const res = await sendVerificationOtp(verificationEmailInput);
-    if (res.success) {
-      setOtpSent(true);
-      setOtpInput(res.otp); // Pre-fill for instant frictionless demo verification
-    } else {
-      // For professional email, any domain is accepted
-      const code = '482910';
-      setOtpSent(true);
-      setOtpInput(code);
-      showToast(`Verification code sent to ${verificationEmailInput}: ${code}`);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    setVerifying(true);
-    if (verificationType === 'student') {
-      await verifyCollegeEmail(verificationEmailInput, otpInput);
-    } else {
-      await verifyProfessionalEmail(verificationEmailInput, otpInput);
-    }
-    setVerifying(false);
-  };
 
   const toggleLocality = (loc: string) => {
     if (selectedLocalities.includes(loc)) {
@@ -136,6 +83,16 @@ export const ProfilePage: React.FC = () => {
       studyHabits,
       preferredLocalities: selectedLocalities,
     });
+  };
+
+  const handleDiscoverabilityChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const enabled = e.currentTarget.checked;
+    setIsUpdatingDiscoverability(true);
+    try {
+      await setProfileDiscoverable(enabled);
+    } finally {
+      setIsUpdatingDiscoverability(false);
+    }
   };
 
   const handleExportData = () => {
@@ -187,7 +144,6 @@ export const ProfilePage: React.FC = () => {
               <h1 className="font-heading text-xl font-bold text-[#222222]">
                 {currentUser.fullName}
               </h1>
-              {currentUser.isStudentVerified && <VerifiedBadge size="md" />}
             </div>
             <p className="text-xs text-[#6a6a6a] mt-0.5">
               {currentUser.courseYear} • {currentUser.college}
@@ -206,132 +162,41 @@ export const ProfilePage: React.FC = () => {
         </button>
       </div>
 
-      {/* Trust & Status Verification Card */}
-      <div className="bg-gradient-to-r from-[#f0f9ff]/70 via-white to-[#fef9c3]/50 rounded-3xl border border-[#ebebeb] p-6 shadow-subtle space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-[#ff385c]/10 text-[#ff385c] rounded-2xl">
-              <ShieldCheck className="w-6 h-6 text-[#ff385c]" />
-            </div>
-            <div>
-              <h3 className="font-heading text-base font-bold text-[#222222]">
-                Identity & Status Verification
-              </h3>
-              <p className="text-xs text-[#6a6a6a]">
-                Verify your institutional or corporate credentials to earn trusted badges on roommate matches.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {currentUser.isStudentVerified && (
-              <span className="px-3 py-1 bg-[#10b981] text-white text-xs font-bold rounded-full shadow-subtle">
-                🎓 Verified Student
-              </span>
-            )}
-            {currentUser.isProfessionalVerified && (
-              <span className="px-3 py-1 bg-[#0284c7] text-white text-xs font-bold rounded-full shadow-subtle">
-                💼 Verified Professional
-              </span>
-            )}
-            {!currentUser.isStudentVerified && !currentUser.isProfessionalVerified && (
-              <span className="px-3 py-1 bg-[#f59e0b] text-white text-xs font-bold rounded-full shadow-subtle">
-                Verification Pending
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Verification Type Tabs */}
-        <div className="flex p-1 bg-[#f7f7f7] rounded-xl border border-[#ebebeb] max-w-sm">
-          <button
-            type="button"
-            onClick={() => {
-              setVerificationType('professional');
-              setVerificationEmailInput(currentUser.workEmail || currentUser.email);
-              setOtpSent(false);
-            }}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              verificationType === 'professional'
-                ? 'bg-white text-[#222222] shadow-xs'
-                : 'text-[#6a6a6a] hover:text-[#222222]'
-            }`}
-          >
-            <Briefcase className="w-3.5 h-3.5 text-[#0284c7]" />
-            <span>Working Pro</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setVerificationType('student');
-              setVerificationEmailInput(currentUser.collegeEmail || 'student@college.edu');
-              setOtpSent(false);
-            }}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              verificationType === 'student'
-                ? 'bg-white text-[#222222] shadow-xs'
-                : 'text-[#6a6a6a] hover:text-[#222222]'
-            }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5 text-[#ca8a04]" />
-            <span>College Student</span>
-          </button>
-        </div>
-
-        {/* Verification Form */}
-        <div className="p-4 bg-white/90 rounded-2xl border border-[#ebebeb] space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#6a6a6a] mb-1">
-                {verificationType === 'student' ? 'College Email Address (.edu)' : 'Corporate / Official Email Address'}
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 absolute left-3 top-2.5 text-[#6a6a6a]" />
-                <input
-                  type="email"
-                  value={verificationEmailInput}
-                  onChange={(e) => setVerificationEmailInput(e.target.value)}
-                  placeholder={verificationType === 'student' ? 'student@college.edu' : 'you@company.com'}
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-[#f7f7f7] border border-[#ebebeb] rounded-xl focus:outline-none focus:border-[#222222]"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-end">
-              <button
-                type="button"
-                onClick={handleSendOtp}
-                className="w-full py-2 px-4 bg-[#ff385c] hover:bg-[#e00b41] text-white shadow-xs text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
-              >
-                {otpSent ? 'Resend 6-Digit Code' : 'Send Verification OTP'}
-              </button>
-            </div>
-          </div>
-
-          {otpSent && (
-            <div className="pt-2 border-t border-[#ebebeb] flex items-center gap-3">
-              <div className="relative flex-1">
-                <Key className="w-4 h-4 absolute left-3 top-2.5 text-[#6a6a6a]" />
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={otpInput}
-                  onChange={(e) => setOtpInput(e.target.value)}
-                  placeholder="Enter 6-digit OTP"
-                  className="w-full pl-9 pr-3 py-2 text-xs font-mono-code bg-[#f7f7f7] border border-[#ebebeb] rounded-xl text-[#222222]"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={handleVerifyOtp}
-                disabled={verifying || !otpInput.trim()}
-                className="py-2 px-5 bg-[#ff385c] hover:bg-[#e00b41] text-white shadow-xs text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {verifying ? 'Verifying...' : 'Confirm & Unlock Badge'}
-              </button>
-            </div>
-          )}
-        </div>
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+        Identity verification is not available. RoomSync does not issue identity badges.
       </div>
+
+      <section className="rounded-2xl border border-[#ebebeb] bg-white p-5 shadow-subtle">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="max-w-3xl">
+            <h2 className="font-heading text-base font-bold text-[#222222]">
+              Roommate discovery visibility
+            </h2>
+            <p className="mt-1 text-xs text-[#6a6a6a]">
+              Off by default. When enabled, your name, avatar, study/work details, gender, budget,
+              lifestyle preferences, preferred localities, and bio are shown to signed-in RoomSync members.
+              Your email, phone number, and UPI ID are never included.
+            </p>
+          </div>
+          <label className="flex shrink-0 items-center gap-3 text-xs font-semibold text-[#222222]">
+            <span>{isProfileDiscoverable ? 'Visible' : 'Private'}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="Show my profile to signed-in RoomSync members"
+              checked={isProfileDiscoverable}
+              onChange={handleDiscoverabilityChange}
+              disabled={!isAuthenticated || isUpdatingDiscoverability}
+              className="h-5 w-5 accent-[#ff385c] disabled:cursor-not-allowed"
+            />
+          </label>
+        </div>
+        {!isAuthenticated && (
+          <p className="mt-3 text-xs text-amber-800">
+            Sign in with a connected account to change this setting.
+          </p>
+        )}
+      </section>
 
       {/* Main Profile & Lifestyle Vector Editor */}
       <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl border border-[#ebebeb] p-6 shadow-subtle space-y-6">
@@ -548,7 +413,8 @@ export const ProfilePage: React.FC = () => {
         <div className="pt-4 border-t border-[#ebebeb] flex justify-end">
           <button
             type="submit"
-            className="px-6 py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-bold rounded-full shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+            disabled={isUpdatingDiscoverability}
+            className="px-6 py-2.5 bg-[#222222] hover:bg-black text-white text-xs font-bold rounded-full shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Save className="w-4 h-4 text-[#ff385c]" /> Save Profile & Recalculate Matches
           </button>

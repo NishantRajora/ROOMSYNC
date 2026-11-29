@@ -3,7 +3,6 @@ import { useApp } from '../context/AppContext';
 import { UserProfile, CompatibilityResult } from '../types';
 import { computeCompatibility } from '../lib/scoring';
 import { RadarChartModal } from '../components/matching/RadarChartModal';
-import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import {
   Users,
   Sparkles,
@@ -20,7 +19,7 @@ import {
 } from 'lucide-react';
 
 export const MatchesPage: React.FC = () => {
-  const { currentUser, candidates, registeredAccounts, openChatWith, showToast } = useApp();
+  const { currentUser, candidates, isProfileDiscoverable, openChatWith, showToast } = useApp();
 
   const [minScore, setMinScore] = useState<number>(0);
   const [selectedGender, setSelectedGender] = useState<string>('all');
@@ -30,14 +29,7 @@ export const MatchesPage: React.FC = () => {
   const [radarCandidate, setRadarCandidate] = useState<UserProfile | null>(null);
   const [radarCompat, setRadarCompat] = useState<CompatibilityResult | null>(null);
 
-  const allCandidates = new Map(candidates.map((candidate) => [candidate.id, candidate]));
-  registeredAccounts.forEach(({ id, profile }) => {
-    if (!profile) return;
-    const candidateId = profile.id || id;
-    if (candidateId) allCandidates.set(candidateId, { ...profile, id: candidateId });
-  });
-
-  const availableCandidates = Array.from(allCandidates.values()).filter(
+  const availableCandidates = candidates.filter(
     (candidate) => candidate.id !== currentUser.id
   );
 
@@ -86,6 +78,11 @@ export const MatchesPage: React.FC = () => {
             Comparing your lifestyle vectors (Sleep, Cleanliness, Social, Food, Budget) with available roommate profiles.
           </p>
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+        Only members who opt in are shown here. Your profile is currently {isProfileDiscoverable ? 'visible' : 'private'};
+        change this anytime in the Profile section. Contact details are never shared in discovery.
       </div>
 
       {/* Filters Bar */}
@@ -161,13 +158,7 @@ export const MatchesPage: React.FC = () => {
                       {candidate.fullName}
                     </h3>
                   </div>
-                  {candidate.isStudentVerified ? (
-                    <div className="mt-0.5">
-                      <VerifiedBadge college="Verified Student" size="sm" />
-                    </div>
-                  ) : (
-                    <span className="text-[10px] text-[#6a6a6a]">General Student</span>
-                  )}
+                  <span className="text-[10px] text-[#6a6a6a]">Identity not verified</span>
                   <p className="text-[11px] text-[#6a6a6a] mt-0.5">
                     {candidate.courseYear}
                   </p>

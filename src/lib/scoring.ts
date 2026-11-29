@@ -133,6 +133,9 @@ export function computeCompatibility(user: UserProfile, candidate: UserProfile):
   if (social.score < 70 && social.note) differences.push(social.note);
   if (food.score < 70 && food.note) differences.push(food.note);
   if (budget.score < 70 && budget.note) differences.push(budget.note);
+  if ((user.dealbreakers?.length || 0) > 0 || (candidate.dealbreakers?.length || 0) > 0) {
+    differences.push('Review each other’s dealbreakers directly; they are not included in this compatibility score.');
+  }
 
   // Fallbacks if lists are empty
   if (reasons.length === 0) {
@@ -147,6 +150,6 @@ export function computeCompatibility(user: UserProfile, candidate: UserProfile):
     vectorUser: computeVectorValues(user),
     vectorCandidate: computeVectorValues(candidate),
     reasons: reasons.slice(0, 3),
-    differences: differences.slice(0, 2),
+    differences: differences.slice(0, 3),
   };
 }

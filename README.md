@@ -1,49 +1,39 @@
 # RoomSync 🏠
 
-> **Smart Roommate Matching & Co-Living Safety Ecosystem for Students & Young Professionals**
+> **Roommate discovery and rental tools**
 
-RoomSync is a comprehensive roommate matching and flat-sharing management platform designed for college students and working professionals. It bridges the gap between searching for accommodation and harmonious co-living by combining **multi-vector lifestyle compatibility scoring**, **AI-driven rental agreement analysis**, **verified housing listings with scam detection**, and **digitally signed roommate pacts**.
+RoomSync is a React application for roommate discovery and rental-related tools. Identity and listing verification are not available. Shared pacts, expenses, and review submissions are disabled until secure participant/author authorization is implemented. Listing and locality data may be user-submitted or illustrative and must be independently checked.
 
 ---
 
 ## 🌟 Key Features
 
-### 🔍 1. Multi-Vector Roommate Matching
+### 🔍 1. Roommate Compatibility
 * **5-Vector Compatibility Matrix:** Scores compatibility based on **Sleep Schedule** (early bird vs. night owl), **Cleanliness** (relaxed to neat freak), **Social Habits** (introvert to extrovert), **Food Preferences** (pure veg, eggetarian, non-veg, etc.), and **Budget Match**.
-* **Visual Radar Charts:** Interactive Recharts radar charts comparing your lifestyle habits side-by-side with prospective flatmates.
-* **Dealbreaker Detection:** Highlights potential clashes in advance (smoking, alcohol, overnight guests, noise levels).
+* **Visual Radar Charts:** Interactive Recharts radar charts for comparing profiles when candidate data is available.
+* Candidate discovery shows only profiles whose owners explicitly opt in from the Profile section. It shares selected roommate details with signed-in members, never contact details. Numeric scores do not include dealbreakers and are not a guarantee of roommate compatibility.
 
-### 🛡️ 2. Rental Agreement Analyzer (AI-Powered)
+### 🛡️ 2. Rental Agreement Screening
 * **Predatory Clause Flagging:** Scans rental contracts for arbitrary rent escalations, unreasonable deposit forfeiture, unfair notice periods, or privacy intrusions.
 * **Plain-English Explanations:** Explains legal jargon in simple terms.
-* **Fairer Suggestions:** Provides student-friendly alternate clause drafting to counter landlord demands.
-* **Deposit Safety Rating:** Rates overall risk level from Low Risk to Severe Predatory Clauses.
+* AI screening is optional and requires consent before contract text is sent to the configured provider. It can miss issues and is not legal advice.
 
-### 🏡 3. Verified Housing & Trust Scores
-* **Listing Trust Score (0–100):** Evaluates listings based on landlord verification, deposit-to-rent ratio vs. locality median, and detects scam keywords.
-* **NCU Campus Proximity:** Displays exact distance and commute times to colleges and tech hubs (Sector 23, DLF Phase 3, Cyber City).
-* **Direct Flat Posting:** Allows landlords and flatmates to publish rooms with photos, amenities, and rent details.
+### 🏡 3. User-Submitted Housing Listings
+* Signed-in users can publish and remove their own listings when Supabase is configured and the security migration has been applied.
+* Listing owners, properties, photos, and prices are not independently verified. Do not send money before viewing the property and confirming ownership.
+* Contact and address details included in a listing are visible to signed-in users.
 
-### 🤝 4. Roommate Pacts (Living Agreements)
-* **Digital Cohabitation Contracts:** Establishes agreed-upon rules for quiet hours, cleaning schedules, kitchen sharing, and guest policies.
-* **SHA-256 Tamper-Proof Cryptographic Hash:** Locks pacts with an unalterable digital hash once all flatmates sign.
-* **Digital Signatures:** Track individual signing timestamps and recorded consent.
+### 🤝 4. Shared Features Temporarily Disabled
+Pact storage/signing, shared expense tracking, and review submissions remain disabled because the current database schema does not safely model pact participants, household membership, or review authorship. The migration intentionally denies access to these tables until those relationships are implemented.
 
-### 💸 5. Shared Bill Splitter & UPI Settlements
-* **Expense Categorization:** Rent, Electricity, Groceries, WiFi, Maid & Cook, and Maintenance.
-* **Debt Minimization:** Automatically calculates who owes whom and generates instant UPI settlement amounts.
-* **Settlement Tracking:** Mark expenses as paid/settled in real time.
+### 🗺️ 5. Illustrative Locality Map
+The map uses illustrative locality indicators, not live or independently verified safety reports. It should not be used as an emergency or personal-safety service.
 
-### 🗺️ 6. Locality Safety Map
-* **Interactive Leaflet Map:** Displays student density, street lighting ratings, night safety scores, and nearest police stations.
-* **Commute & Caution Alerts:** Real-time tips and transit highlights for safe travel.
+### ⏱️ 6. Local Check-in Reminder
+The visit timer is a local reminder only; it is lost if the app closes or reloads and does not automatically contact anyone or emergency services.
 
-### ⏱️ 7. Safety Visit Alerts (SOS)
-* **Property Visit Timer:** Start a countdown before entering an unfamiliar property.
-* **Local Check-in Reminder:** If the timer reaches zero, the app displays a missed check-in alert. It does not automatically contact anyone; use the call buttons to contact your emergency contact or emergency services.
-
-### 💬 8. In-App Messaging
-* **Direct Flatmate Chat:** Floating chat modal and full conversations tab to coordinate flat visits and agreements.
+### 💬 7. In-App Messaging
+Authenticated participants can exchange messages. Identity is not independently verified.
 
 ---
 
@@ -66,7 +56,7 @@ RoomSync is a comprehensive roommate matching and flat-sharing management platfo
 ```plaintext
 ROOMSYNC/
 ├── .env.example              # Environment variables template
-├── supabase-schema.sql       # 1-Click Supabase database migration script
+├── supabase-schema.sql       # Supabase schema and restrictive RLS policies
 ├── vercel.json               # SPA routing rewrite configuration for Vercel
 ├── vite.config.ts            # Vite build configuration (React & Tailwind plugins)
 ├── package.json              # Project dependencies and npm scripts
@@ -77,7 +67,7 @@ ROOMSYNC/
 │   │
 │   ├── components/
 │   │   ├── chat/             # FloatingChat widget & quick messaging
-│   │   ├── common/           # SosCheckinModal, VerifiedBadge, utility modals
+│   │   ├── common/           # Local check-in reminder and utility modals
 │   │   ├── layout/           # AppShell, responsive sidebar & top navigation
 │   │   ├── matching/         # RadarChartModal for side-by-side compatibility
 │   │   └── onboarding/       # Secondary multi-step profile builder modal
@@ -86,7 +76,7 @@ ROOMSYNC/
 │   │   └── AppContext.tsx    # Global state management & Supabase cloud sync
 │   │
 │   ├── data/
-│   │   └── seedData.ts       # Curated NCU student profiles, listings, localities
+│   │   └── seedData.ts       # Static defaults and illustrative locality data
 │   │
 │   ├── lib/
 │   │   ├── crypto.ts         # SHA-256 hashing for Roommate Pacts
@@ -104,9 +94,9 @@ ROOMSYNC/
 │   │   ├── LandingPage.tsx            # Public homepage & hero presentation
 │   │   ├── MatchesPage.tsx            # Sorted compatibility results & radar modal
 │   │   ├── MessagesPage.tsx           # Conversations & direct flatmate inbox
-│   │   ├── ProfilePage.tsx            # User profile editor & student badge status
-│   │   ├── ReviewsPage.tsx            # Student reviews on landlords & deposits
-│   │   ├── RoommatePactPage.tsx       # Digital cohabitation contract builder
+│   │   ├── ProfilePage.tsx            # User profile editor
+│   │   ├── ReviewsPage.tsx            # Review feature status (access restricted)
+│   │   ├── RoommatePactPage.tsx       # Shared pact feature status
 │   │   └── SafetyMapPage.tsx          # Leaflet geographic locality safety index
 │   │
 │   └── types/
@@ -129,25 +119,24 @@ npm install
 ```
 
 ### 3. Environment Configuration
-Create a `.env` file in the root directory (refer to `.env.example`):
+Create a `.env` file in the root directory (refer to `.env.example`). Only `VITE_` variables are exposed to the browser:
 
 ```env
 # Supabase Configuration (Find in Supabase Dashboard -> Project Settings -> API)
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
 
-# Optional: AI provider settings for lease scanning
-VITE_AI_BASE_URL=https://api.groq.com/openai/v1
-VITE_AI_API_KEY=your_api_key_here
-VITE_AI_MODEL=openai/gpt-oss-20b
+# Never put provider credentials in VITE_ variables.
 ```
 
-AI scans send pasted agreement text to the configured AI provider. Preloaded sample agreements use the built-in rules locally.
+Local Vite development uses local rule-based screening. The server-side AI endpoint is available after deployment with the server-only variables below; it sends user-submitted contract text to Groq only after the user opts in.
 
 ### 4. Supabase Database Setup
 1. In your [Supabase Dashboard](https://supabase.com/dashboard), open the **SQL Editor** tab (`>_`).
 2. Open [`supabase-schema.sql`](./supabase-schema.sql), copy the contents, paste into the query box, and click **Run**.
-3. Under **Authentication ➔ Providers ➔ Email**, disable **"Confirm email"** so users can sign in immediately after registration.
+3. Keep Supabase email confirmation enabled unless your deployment has a documented reason to change it.
+4. Profile discovery is private by default. Members can opt in from their Profile section; only selected non-contact details are copied to the authenticated profile directory.
+5. This migration deliberately denies access to pacts, expenses, reviews, and roommates. Do not remove those restrictions until participant/author ownership columns and policies are implemented.
 
 ### 5. Run the Local Development Server
 ```bash
@@ -172,8 +161,13 @@ This bundles the optimized application into the `dist/` directory.
 2. Add your environment variables under **Project Settings ➔ Environment Variables**:
    * `VITE_SUPABASE_URL`
    * `VITE_SUPABASE_ANON_KEY`
-3. Single Page App (SPA) route rewrites are handled by the included [`vercel.json`](./vercel.json).
-4. Click **Deploy**.
+   * `SUPABASE_URL`
+   * `SUPABASE_ANON_KEY`
+   * `GROQ_API_KEY` (optional; server-only AI screening)
+   * `GROQ_MODEL` (optional)
+3. Apply and verify [`supabase-schema.sql`](./supabase-schema.sql) in the intended Supabase project before enabling authenticated features. This repository does not apply the migration automatically.
+4. Single Page App (SPA) route rewrites are handled by the included [`vercel.json`](./vercel.json).
+5. Click **Deploy**.
 
 ---
 
