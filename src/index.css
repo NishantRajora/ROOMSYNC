@@ -86,3 +86,69 @@ h1, h2, h3, h4, .font-heading {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15) !important;
   border: 1px solid #ebebeb !important;
 }
+
+.landing-roommate-background {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: -32px;
+  width: min(900px, 88vw);
+  color: #222222;
+  opacity: .30;
+  pointer-events: none;
+  transform-origin: center bottom;
+  transition: transform 80ms linear;
+  will-change: transform;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+}
+
+.landing-roommate-background svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.landing-roommate-left {
+  transform-origin: 354px 340px;
+  animation: landingRoommateLeft 1.6s cubic-bezier(.22,.8,.32,1) both;
+}
+
+.landing-roommate-right {
+  transform-origin: 546px 340px;
+  animation: landingRoommateRight 1.6s cubic-bezier(.22,.8,.32,1) both;
+}
+
+.landing-roommate-tag {
+  transform-origin: center;
+  animation: landingRoommateTagFloat 4.2s ease-in-out infinite;
+}
+
+.landing-roommate-tag-right {
+  animation-delay: -2.1s;
+}
+
+@keyframes landingRoommateLeft {
+  0% { opacity: 0; transform: translateX(-90px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes landingRoommateRight {
+  0% { opacity: 0; transform: translateX(90px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes landingRoommateTagFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-roommate-background,
+  .landing-roommate-left,
+  .landing-roommate-right,
+  .landing-roommate-tag {
+    animation: none !important;
+    transition: none !important;
+  }
+}

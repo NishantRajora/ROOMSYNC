@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ShieldCheck,
   MapPin,
@@ -11,6 +11,26 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
+  const heroRef = useRef<HTMLElement>(null);
+  const [heroScrollProgress, setHeroScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const updateScrollProgress = () => {
+      if (!heroRef.current) return;
+      const rect = heroRef.current.getBoundingClientRect();
+      const viewportProgress = (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
+      setHeroScrollProgress(Math.max(0, Math.min(1, viewportProgress)));
+    };
+
+    updateScrollProgress();
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+    window.addEventListener('resize', updateScrollProgress);
+    return () => {
+      window.removeEventListener('scroll', updateScrollProgress);
+      window.removeEventListener('resize', updateScrollProgress);
+    };
+  }, []);
+
   const scrollToHowItWorks = () => {
     const el = document.getElementById('how');
     if (el) {
@@ -59,14 +79,53 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       </header>
 
       {/* 2. HERO SECTION */}
-      <section className="relative overflow-hidden pt-16 pb-20 lg:pt-24 lg:pb-32 px-6 lg:px-12 text-center">
-        {/* Subtle background treatment (clean soft mint gradient & abstract shapes, no literal photo) */}
-        <div className="absolute inset-0 pointer-events-none -z-10 flex items-center justify-center">
-          <div className="w-[720px] h-[480px] bg-gradient-to-tr from-[#ff385c]/5 via-transparent to-transparent rounded-full blur-3xl opacity-70 transform -translate-y-12" />
-          <div className="absolute top-1/4 right-1/4 w-80 h-80 bg-[#ff385c]/5 rounded-full blur-2xl" />
+      <section
+        ref={heroRef}
+        className="relative overflow-hidden pt-16 pb-20 lg:pt-24 lg:pb-32 px-6 lg:px-12 text-center"
+      >
+        {/* Ambient roommate matching animation in the hero background */}
+        <div
+          className="landing-roommate-background"
+          style={{ transform: `translate3d(-50%, ${heroScrollProgress * 22}px, 0) scale(${1 + heroScrollProgress * 0.025})` }}
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 900 420">
+            <path d="M220 175 L450 55 L680 175" fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M260 168 L450 69 L640 168 V340 H260Z" fill="white" stroke="currentColor" strokeWidth="3" />
+
+            <g className="landing-roommate-left">
+              <circle cx="354" cy="242" r="38" fill="currentColor" opacity=".14" />
+              <path d="M354 204 C328 204 320 225 324 247 C338 238 347 226 351 216 C356 229 367 238 384 247 C388 224 379 204 354 204Z" fill="currentColor" opacity=".24" />
+              <path d="M326 284 C326 265 382 265 382 284 L397 340 H311Z" fill="#ff385c" opacity=".22" />
+              <path d="M382 294 C410 288 424 274 442 260" fill="none" stroke="#ff385c" strokeOpacity=".28" strokeWidth="12" strokeLinecap="round" />
+              <circle cx="448" cy="256" r="16" fill="#fff" stroke="#ff385c" strokeOpacity=".24" strokeWidth="3" />
+            </g>
+
+            <g className="landing-roommate-right">
+              <circle cx="546" cy="242" r="38" fill="currentColor" opacity=".14" />
+              <path d="M546 204 C520 204 512 225 516 247 C530 238 539 226 543 216 C548 229 559 238 576 247 C580 224 571 204 546 204Z" fill="currentColor" opacity=".24" />
+              <path d="M518 284 C518 265 574 265 574 284 L589 340 H503Z" fill="#222222" opacity=".18" />
+              <path d="M518 294 C490 288 476 274 458 260" fill="none" stroke="#222222" strokeOpacity=".24" strokeWidth="12" strokeLinecap="round" />
+              <circle cx="452" cy="256" r="16" fill="#fff" stroke="#222222" strokeOpacity=".18" strokeWidth="3" />
+            </g>
+
+            <g className="landing-roommate-tag landing-roommate-tag-left">
+              <rect x="118" y="198" width="150" height="44" rx="22" fill="#fff" stroke="currentColor" strokeOpacity=".12" />
+              <circle cx="144" cy="220" r="9" fill="#fef9c3" />
+              <text x="161" y="225" fill="#222222" opacity=".5" fontSize="13" fontWeight="700">Early bird</text>
+            </g>
+            <g className="landing-roommate-tag landing-roommate-tag-right">
+              <rect x="632" y="198" width="150" height="44" rx="22" fill="#fff" stroke="currentColor" strokeOpacity=".12" />
+              <circle cx="658" cy="220" r="9" fill="#ecfdf5" />
+              <text x="675" y="225" fill="#222222" opacity=".5" fontSize="13" fontWeight="700">Pet friendly</text>
+            </g>
+
+            <circle cx="450" cy="272" r="30" fill="#fff" stroke="#ff385c" strokeOpacity=".18" strokeWidth="3" />
+            <path d="M450 258 V286 M436 272 H464" fill="none" stroke="#ff385c" strokeOpacity=".38" strokeWidth="5" strokeLinecap="round" />
+          </svg>
         </div>
 
-        <div className="max-w-4xl mx-auto space-y-6">
+        <div className="relative z-10 max-w-4xl mx-auto space-y-6">
           {/* Gold Pilot Badge */}
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#fef9c3] border border-[#fde047] text-[#854d0e] rounded-full text-xs font-semibold shadow-subtle">
             <span>🎓 Verified College Student Housing Network</span>
@@ -82,7 +141,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             India's first AI-powered flatmate matching and safe-renting platform built for college students. Verified peers, trusted listings, zero scams.
           </p>
 
-          {/* Three CTA Buttons */}
+          {/* Main CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
             <button
               onClick={() => onNavigate('/signup')}
